@@ -1,5 +1,5 @@
-/* The car map screen: the sign (top), the car card (bottom), the placing
-   crosshair and the Find parking sheet. Frame and controls: map-page.css. */
+/* The car map screen: the sign (top), the car card (bottom) and the placing
+   crosshair. Frame and controls: map-page.css. */
 
 /* MapLibre's own buttons are replaced by ours; the map credits are a small ⓘ
    under the map controls (--top-h: height of the sign + controls stack). */
@@ -26,10 +26,6 @@
   .map-page .maplibregl-ctrl-bottom-right {
     top: calc(var(--safe-top) + 16px + 93px + 8px);
     right: calc(max(16px, var(--safe-right)) + 11px);
-  }
-
-  .is-finding .maplibregl-ctrl-bottom-right {
-    visibility: hidden;
   }
 }
 
@@ -215,28 +211,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.find-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 14px 0 10px;
-  border: 0;
-  border-radius: 13px;
-  background: var(--fill);
-  color: var(--label);
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 120ms var(--ease);
-}
-
-.find-btn:active {
-  transform: scale(0.96);
-}
-
 .car-facts {
   display: grid;
   gap: 10px;
@@ -336,86 +310,7 @@
   background: rgba(0, 0, 0, 0.35);
 }
 
-/* ---- Find parking sheet ----------------------------------------------------- */
-
-.find-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  animation: sheet-up 340ms var(--ease-out) both;
-}
-
-.find-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: calc(var(--safe-top) + 12px) max(12px, var(--safe-right)) 10px max(16px, var(--safe-left));
-}
-
-.find-head h2 {
-  flex: 1;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.find-close {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--label);
-  cursor: pointer;
-}
-
-.find-close:active {
-  background: var(--fill-2);
-}
-
-.find-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .find-sheet {
-    animation: none;
-  }
-}
-
-/* ---- Wide screens: a left column of plates, Find parking as a right panel ---- */
+/* ---- Wide screens: the plates in a left column ---------------------------- */
 
 @media (min-width: 760px) {
   .car-card {
@@ -425,27 +320,9 @@
     width: 420px;
     margin: 0;
   }
-
-  .find-sheet {
-    inset: 12px max(12px, var(--safe-right)) 12px auto;
-    width: 440px;
-    border-radius: 24px;
-    box-shadow: var(--plate-shadow);
-    overflow: hidden;
-    animation-name: sheet-in;
-  }
-
-  .find-head {
-    padding-top: 14px;
-  }
-
-  /* The panel covers the map controls; they're not needed while it's open. */
-  .is-finding .map-controls {
-    visibility: hidden;
-  }
 }
 
-/* Small phones (iPhone SE and narrower): tighter type, Find parking as just its P. */
+/* Small phones (iPhone SE and narrower): tighter type. */
 @media (max-width: 359px) {
   .sign {
     gap: 10px;
@@ -458,13 +335,5 @@
 
   .car-where h2 {
     font-size: 20px;
-  }
-
-  .find-btn {
-    padding: 0 10px;
-  }
-
-  .find-btn span {
-    display: none;
   }
 }

@@ -1,9 +1,9 @@
 # Parking Locator
 
-A personal parking app for around 403 Audubon Ave (Washington Heights), installable as a PWA. One full-screen map with your car, plus:
+A personal parking app for around 403 Audubon Ave (Washington Heights), installable as a PWA. One full-screen map with your car:
 
-- **Find parking** (one button on the map): looks at public NYC DOT traffic cameras and answers: is there an open spot my 2016 Ford Escape fits in, at least 5 ft from a hydrant? The live camera is right there to check, with tabs for every street camera within ~5 blocks. Below it: **street cleaning** on the blocks around home, and which side you can stay on the longest.
-- **My car** (the map itself): "I parked here" (GPS) or set it on the map, then find it again (distance, walking directions in Apple Maps). The **move-by time is set automatically from the block's street-cleaning signs**, and a Discord message reminds you 5 minutes before.
+- **My car** (the map itself): "I parked here" (GPS) or set it on the map, then find it again (distance, walking directions in Apple Maps). The **move-by time is set automatically from the block's street-cleaning signs**, and a Discord message reminds you 5 minutes before. With no car saved, the sign at the top suggests the side near home you can stay on the longest.
+- **Camera parking check** (backend only): looks at public NYC DOT traffic cameras and works out whether there's an open spot a 2016 Ford Escape fits in, at least 5 ft from a hydrant. The app's Find parking screen for it was removed (it wasn't helpful in practice); the API, background checks and `/calibrate` remain. Background checks only run while something has asked for parking data in the last 15 minutes or a parking-alert subscription is on.
 
 > Shows **possible parking**, never "legal parking guaranteed". A visibly empty curb can be a driveway, bus stop or a no-parking zone, and alternate-side rules are suspended on holidays. Always check the signs.
 
@@ -75,7 +75,7 @@ Detections older than 5 minutes, or taken from a frame that wasn't live, never c
 ## Repository layout
 
 ```
-src/                 React app: the car map (/), Find parking sheet (/find), /calibrate/:id (fix a camera's curb outline)
+src/                 React app: the car map (/), /calibrate/:id (fix a camera's curb outline)
   data/              street-cleaning.json (NYC DOT signs near home)
 public/              manifest, icons, service worker (sw.js)
 worker/              Cloudflare Worker: Hono API, car spot + Discord reminder (car.ts), D1 repository, cron, analysis
@@ -179,14 +179,13 @@ The `DISCORD_WEBHOOK_URL` secret from the original app stays on the Worker acros
 ## Using it
 
 1. Open the app on your phone → Share → **Add to Home Screen**.
-2. It's one map. Before you park, the sign at the top suggests the side near home that stays clean the longest. At the car, tap **I parked here** (or **Set on map** and drag the map under the pin). The app finds the block side and its street-cleaning schedule, and the sign shows **Move by** with a countdown; its border turns amber 30 minutes before and red once it's time. The bell asks for a phone alert an hour before. Wrong side? Tap "Parked on the … side?".
+2. It's one map. Before you park, the sign at the top suggests the side near home that stays clean the longest. At the car, tap **I parked here** (or **Set it on the map instead** and drag the map under the pin). The app finds the block side and its street-cleaning schedule, and the sign shows **Move by** with a countdown; its border turns amber 30 minutes before and red once it's time. The bell asks for a phone alert an hour before. Wrong side? Tap "Parked on the … side?".
 3. Later: the card at the bottom says how far the car is and how long the walk is; **Walk to car** opens Apple Maps walking directions. **Move pin** re-places it (or drag the pin), **Got my car** clears it.
-4. **Find parking** (on the car card) opens the camera check (open spot that fits the Escape, 5 ft from hydrants, live camera with tabs for the three street cameras at 181st) and street cleaning around home. On a wide screen it opens as a side panel next to the map.
 
 The camera TMC calls "Audobon Ave @ W 181 ST" comes pre-set: it looks east along W 181st St at the north curb between Audubon and Amsterdam, with that curb lane and its hydrants already marked (`seed/calibrations.json`, migrations `0002` and `0007`). If the camera gets re-aimed, fix the outline at `/calibrate/1ccb8d7c-43d4-450e-b40c-79527766db75` (desktop recommended; it asks for the admin token, the `PARKNEARME_ADMIN_TOKEN` secret).
 
 ### Admin token (behind the scenes)
-Find parking and My car need no token (as in the original app, the car spot API is open). Everything that changes camera analysis or costs money is protected:
+My car needs no token (as in the original app, the car spot API is open). Everything that changes camera analysis or costs money is protected:
 - calibration, usefulness, settings, catalog resync, push subscribe/test, and forced analysis of any camera require `Authorization: Bearer <ADMIN_TOKEN>` (constant-time comparison).
 - Public analysis is limited to watched cameras and is rate-limited per camera by `analysisCooldownSeconds` (default 45 s). The slot is claimed atomically in D1 before any frame fetch or AI call, and concurrent requests in one isolate share a single run. That caps AI spend and upstream DOT requests no matter who calls it. A caller that loses the race gets the latest stored result, or HTTP 429 `analysis_in_progress` if there is none yet.
 - For stronger privacy, put the whole Worker behind **Cloudflare Access** (Zero Trust → Access → Applications → self-hosted, your email). It's free for up to 50 users and needs no code changes. Note that the Cache API is unavailable behind Access, so frames are simply fetched uncached.

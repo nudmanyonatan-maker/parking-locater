@@ -10,8 +10,8 @@ const CalibratePage = lazy(() => import('./pages/CalibratePage'));
 export function App() {
   const spotState = useSpot();
   const [location] = useLocation();
-  // The map is the app; /find opens the Find parking sheet over it (same map, not a new one).
-  const onMap = location === '/' || location === '/find';
+  // The map is the app. Anything else but calibration (old /find links included) goes back to it.
+  const onMap = location === '/';
   return (
     <>
       {onMap ? (

@@ -1,6 +1,6 @@
 /* Main screen frame: a full-bleed map with plates floating over it.
    Phones: the sign across the top, the car card across the bottom.
-   Wide screens: both in a left column; Find parking opens as a right panel. */
+   Wide screens: both in a left column. */
 
 .map-page {
   position: fixed;

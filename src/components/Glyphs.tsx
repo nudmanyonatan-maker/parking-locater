@@ -1,7 +1,6 @@
 // Curbside sign glyphs, drawn as paths so they don't wait for the web font.
 //   CleaningGlyph: NYC's alternate-side sign, a red P in a circle with a broom for the slash.
 //   ParkGlyph:     a parking plate, white P on a colored square (green = go).
-//   NoParkGlyph:   a red P in a circle with a slash.
 //   HydrantGlyph:  a fire hydrant, stroked like the Lucide icons next to it.
 //   CAR_SVG / HOME_SVG: Lucide's car and house, as markup for the map's DOM pins.
 
@@ -31,17 +30,6 @@ export function ParkGlyph({ size = 24, className, color = 'var(--go-bg)' }: Glyp
       <rect x="1" y="1" width="22" height="22" rx="5" style={{ fill: color }} />
       <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="3.6" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="0.9" />
       <path d="M9.4 17.8V6.3h3.7a3.35 3.35 0 0 1 0 6.7H9.4" fill="none" stroke="#fff" strokeWidth="2.5" />
-    </svg>
-  );
-}
-
-/** Red circle-slash over a P: no parking. */
-export function NoParkGlyph({ size = 40, className }: GlyphProps) {
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <path d="M16 29.5V10.8h5.7a5.1 5.1 0 0 1 0 10.2H16" fill="none" style={{ stroke: 'var(--label)' }} strokeWidth="3.4" />
-      <circle cx="20" cy="20" r="16.6" fill="none" style={{ stroke: 'var(--red)' }} strokeWidth="3.2" />
-      <path d="M8.3 8.3 31.7 31.7" style={{ stroke: 'var(--red)' }} strokeWidth="3.2" />
     </svg>
   );
 }

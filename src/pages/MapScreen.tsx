@@ -4,12 +4,10 @@
 //   With no car saved it suggests the side near home that stays clean longest.
 //   The bell asks for a phone alert an hour before.
 //   Bottom, the car card: how far the car is, hydrant and cleaning notes,
-//   "Walk to car", and "Find parking" (cameras + street cleaning near home),
-//   which opens as a sheet (a side panel on wide screens).
+//   and "Walk to car".
 
-import { Bell, BellOff, BellRing, BrushCleaning, Check, Crosshair, Footprints, LocateFixed, MapPin, Maximize2, StickyNote, X } from 'lucide-react';
+import { Bell, BellOff, BellRing, BrushCleaning, Check, Crosshair, Footprints, LocateFixed, MapPin, Maximize2, StickyNote } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'wouter';
 import { prettyStreet, sideWord } from '../../shared/cleaning';
 import { formatAge } from '../../shared/freshness';
 import type { CarMapHandle, Insets } from '../components/CarMap';
@@ -35,7 +33,6 @@ import {
 } from '../lib/car';
 import { alertsState, turnOffAlerts, turnOnAlerts, type AlertsState } from '../lib/carAlerts';
 import { toast } from '../lib/toast';
-import { HomePage } from './HomePage';
 import './map-page.css';
 import './map-screen.css';
 
@@ -78,8 +75,6 @@ const timeOf = (ms: number, now: number) => whenText(ms, now).replace(/^Today /,
 
 export function MapScreen({ spotState }: { spotState: SpotState }) {
   const { spot, save, clear } = spotState;
-  const [location, navigate] = useLocation();
-  const findOpen = location === '/find';
   const [home] = useState<LatLng>(getHome);
   const [me, setMe] = useState<LatLng | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -229,7 +224,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
   const parkedAgo = spot ? formatAge(Math.max(0, Math.round((now - spot.createdAt) / 1000))) : null;
 
   return (
-    <div ref={pageRef} className={`map-page${findOpen ? ' is-finding' : ''}`}>
+    <div ref={pageRef} className="map-page">
       <Suspense fallback={<div className="car-map skeleton" />}>
         <CarMap
           ref={map}
@@ -313,14 +308,9 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
             <button type="button" className="btn btn-primary btn-block btn-big" onClick={parkHere} disabled={!!busy}>
               <MapPin size={22} aria-hidden="true" /> {busy === 'gps' ? 'Getting your location…' : 'I parked here'}
             </button>
-            <div className="car-row">
-              <button type="button" className="btn btn-plain" onClick={() => setPlacing(true)} disabled={!!busy}>
-                <Crosshair size={18} aria-hidden="true" /> Set on map
-              </button>
-              <button type="button" className="btn btn-plain" onClick={() => navigate('/find')}>
-                <ParkGlyph size={20} /> Find parking
-              </button>
-            </div>
+            <button type="button" className="btn btn-plain btn-block" onClick={() => setPlacing(true)} disabled={!!busy}>
+              <Crosshair size={18} aria-hidden="true" /> Set it on the map instead
+            </button>
           </>
         ) : (
           <>
@@ -332,10 +322,6 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
                   Parked {parkedAgo}.
                 </p>
               </div>
-              <button type="button" className="find-btn" onClick={() => navigate('/find')} aria-label="Find parking">
-                <ParkGlyph size={22} />
-                <span>Find parking</span>
-              </button>
             </header>
 
             {(hydrant || cleaning || spot.note) && (
@@ -393,42 +379,6 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
         )}
       </section>
 
-      {findOpen && <FindSheet onClose={() => navigate('/')} />}
-    </div>
-  );
-}
-
-function FindSheet({ onClose }: { onClose(): void }) {
-  const close = useRef<HTMLButtonElement>(null);
-  const latestClose = useRef(onClose);
-  useEffect(() => {
-    latestClose.current = onClose;
-  });
-  useEffect(() => {
-    // Focus moves into the sheet, and back to whatever opened it when it closes.
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    close.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') latestClose.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-  return (
-    <div className="find-sheet" role="dialog" aria-labelledby="find-title">
-      <header className="find-head">
-        <ParkGlyph size={26} />
-        <h2 id="find-title">Find parking</h2>
-        <button ref={close} type="button" className="find-close" onClick={onClose} aria-label="Close">
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
-      <div className="find-scroll">
-        <HomePage />
-      </div>
     </div>
   );
 }
