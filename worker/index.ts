@@ -6,11 +6,8 @@ import { Hono } from 'hono';
 import { scheduled } from './cron';
 import type { Env } from './env';
 import { apiHeaders, errorBody, HttpError, type AppEnv } from './http';
-import { cameraRoutes } from './routes/cameras';
 import { healthRoutes } from './routes/health';
-import { parkingRoutes } from './routes/parking';
 import { pushRoutes } from './routes/push';
-import { settingsRoutes } from './routes/settings';
 import { spotRoutes } from './routes/spot';
 
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
@@ -20,9 +17,6 @@ export function createApp() {
   app.use('/api/*', apiHeaders);
 
   app.route('/api', healthRoutes);
-  app.route('/api', settingsRoutes);
-  app.route('/api/cameras', cameraRoutes);
-  app.route('/api/parking', parkingRoutes);
   app.route('/api/push', pushRoutes);
   app.route('/api/spot', spotRoutes);
 

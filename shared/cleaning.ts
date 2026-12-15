@@ -7,8 +7,6 @@
 // the next cleaning in New York time, and finds which block face a car is on.
 // Rules are suspended on legal holidays; we can't know that from the signs.
 
-import { zonedTimeToUtc } from './jpeg';
-
 export type Side = 'N' | 'S' | 'E' | 'W';
 
 export interface CleaningFace {
@@ -268,4 +266,50 @@ export function facesNear(data: CleaningData, p: LatLon, maxM: number): { face: 
     .map((face) => ({ face, distanceM: distanceToFace(face, p) }))
     .filter((f) => f.distanceM <= maxM)
     .sort((a, b) => a.distanceM - b.distanceM);
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Convert a wall-clock time ("YYYY:MM:DD hh:mm:ss") in a time zone (default
+ * America/New_York) to a UTC ISO string. Handles DST via Intl. A wall time that
+ * happens twice (the repeated hour when clocks fall back) resolves to the
+ * occurrence closest to `nearMs`, or to the first occurrence without it.
+ */
+export function zonedTimeToUtc(exif: string, timeZone = 'America/New_York', nearMs?: number): string | null {
+  const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(exif);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];
+  const wall = Date.UTC(y, mo - 1, d, h, mi, s);
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const offsetAt = (t: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second)) - t;
+  };
+  // The offsets in force a day before and a day after (at most one transition in between);
+  // each gives a candidate instant, valid when that offset really applies at it.
+  const candidates = [...new Set([offsetAt(wall - DAY_MS), offsetAt(wall + DAY_MS)])]
+    .map((offset) => wall - offset)
+    .filter((t) => offsetAt(t) === wall - t)
+    .sort((a, b) => a - b);
+  let utc: number;
+  if (candidates.length === 0) {
+    // A wall time skipped when clocks spring forward: settle on the offset found by iterating.
+    utc = wall - offsetAt(wall);
+    utc = wall - offsetAt(utc);
+  } else if (nearMs !== undefined && Number.isFinite(nearMs)) {
+    utc = candidates.reduce((best, t) => (Math.abs(t - nearMs) < Math.abs(best - nearMs) ? t : best));
+  } else {
+    utc = candidates[0]!;
+  }
+  return Number.isFinite(utc) ? new Date(utc).toISOString() : null;
 }

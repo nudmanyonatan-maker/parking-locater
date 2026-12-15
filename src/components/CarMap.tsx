@@ -3,6 +3,7 @@
 // zoomed in to street level, fire hydrants (red dots) and emoji place labels.
 // Loaded lazily (MapLibre is big); imperative bits are exposed via a ref.
 
+import type { Feature, FeatureCollection } from 'geojson';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
@@ -209,7 +210,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     latest.current = { home, car, onCarMoved, onMe, insets };
   });
 
-  const lineData = (): GeoJSON.Feature | GeoJSON.FeatureCollection => {
+  const lineData = (): Feature | FeatureCollection => {
     const { home: h, car: c } = latest.current;
     return c ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [ll(h), ll(c)] } } : { type: 'FeatureCollection', features: [] };
   };

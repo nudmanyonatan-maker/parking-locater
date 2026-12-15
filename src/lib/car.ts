@@ -198,3 +198,13 @@ const distanceFromHome = (face: CleaningFace, home: LatLng) =>
 export function longestFree(rows: CleaningRow[]): CleaningRow | null {
   return rows.filter((r) => r.next && !r.next.active).sort((a, b) => b.next!.start - a.next!.start)[0] ?? null;
 }
+
+/** "18 sec ago", "3 min ago", "2 hr ago". */
+export function formatAge(seconds: number | null): string {
+  if (seconds === null) return 'never';
+  if (seconds < 5) return 'just now';
+  if (seconds < 60) return `${seconds} sec ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hr ago`;
+  return `${Math.floor(seconds / 86400)} d ago`;
+}

@@ -1,5 +1,5 @@
 // HTTP plumbing shared by the routes: the Hono env type, ApiError responses,
-// and safe JSON body reading. Services throw HttpError; the app's error
+// and safe JSON body reading. Routes throw HttpError; the app's error
 // handler (worker/index.ts) renders it as an ApiError JSON body.
 
 import type { Context, MiddlewareHandler } from 'hono';
@@ -10,12 +10,7 @@ import type { Env } from './env';
 export type AppEnv = { Bindings: Env };
 export type AppContext = Context<AppEnv>;
 
-/** The part of the execution context services need (Hono's and the Workers runtime's both fit). */
-export interface Background {
-  waitUntil(promise: Promise<unknown>): void;
-}
-
-/** Largest JSON request body we accept (calibrations are the biggest, ~5 KB). */
+/** Largest JSON request body we accept (a push subscription is the biggest, under 1 KB). */
 const MAX_BODY_BYTES = 64 * 1024;
 
 export class HttpError extends Error {

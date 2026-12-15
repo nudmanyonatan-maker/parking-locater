@@ -1,6 +1,6 @@
-/* ParkNearMe service worker.
+/* Service worker.
  *
- * - Web Push: shows parking alerts. Understands both the Declarative Web Push
+ * - Web Push: shows the move-by reminder. Understands both the Declarative Web Push
  *   shape sent by worker/push.ts ({web_push: 8030, notification: {...}}) and a
  *   plain {title, body, url, tag} payload. Always shows a notification (iOS
  *   revokes push permission for silent pushes).
@@ -9,8 +9,8 @@
  * - Minimal offline shell: navigations are network-first with the cached shell
  *   as fallback. Install caches the shell and the hashed build assets it
  *   references (the first page load happens before this worker controls it);
- *   other assets are cached on first use. /api/* is never cached — live
- *   parking data must never come from a cache.
+ *   other assets are cached on first use. /api/* is never cached — the car
+ *   spot must never come from a cache.
  */
 
 const SHELL_CACHE = 'pnm-shell-v1';

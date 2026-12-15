@@ -17,7 +17,7 @@ export interface StoredSubscription {
 export interface PushMessage {
   title: string;
   body: string;
-  /** Path inside the app to open, e.g. "/?camera=abc". */
+  /** Path inside the app to open, e.g. "/". */
   path: string;
   tag?: string;
   /** Seconds the push service keeps it for an offline phone (default 10 min). */

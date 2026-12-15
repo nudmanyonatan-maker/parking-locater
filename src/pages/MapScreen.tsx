@@ -9,7 +9,6 @@
 import { Bell, BellOff, BellRing, BrushCleaning, Check, Crosshair, Footprints, LocateFixed, MapPin, Maximize2, StickyNote } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { prettyStreet, sideWord } from '../../shared/cleaning';
-import { formatAge } from '../../shared/freshness';
 import type { CarMapHandle, Insets } from '../components/CarMap';
 import { CarPin, CleaningGlyph, HydrantGlyph, ParkGlyph } from '../components/Glyphs';
 import type { SpotState } from '../hooks/useSpot';
@@ -17,6 +16,7 @@ import { toApiError } from '../lib/api';
 import {
   cleaningAt,
   cleaningNear,
+  formatAge,
   formatDistance,
   getHome,
   haversineMeters,

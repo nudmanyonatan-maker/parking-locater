@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CarSpot } from '../shared/types';
 import { addAlertSub, buildDiscordPayload, reminderMessage, runReminderCheck, shouldFireReminder } from '../worker/car';
-import { isParkingTick } from '../worker/cron';
+import { scheduled } from '../worker/cron';
 import type { Env } from '../worker/env';
 import { createHarness, type Harness } from './helpers/harness';
 import { memoryKv } from './helpers/kv';
@@ -82,18 +82,24 @@ describe('runReminderCheck', () => {
     expect(JSON.parse(kv.data.get('spot')!).reminderSent).toBe(true);
     send.mockRestore();
   });
-  it('runs camera work only on even minutes', () => {
-    expect(isParkingTick(Date.parse('2026-10-07T14:02:00Z'))).toBe(true);
-    expect(isParkingTick(Date.parse('2026-10-07T14:03:00Z'))).toBe(false);
+  it('is what the every-minute cron runs, and a failure there never throws', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const { env, kv } = envWith({ ...base, moveBy: now + 3 * MIN });
+    await scheduled({ scheduledTime: now, cron: '* * * * *', noRetry() {} } as ScheduledController, env);
+    expect(JSON.parse(kv.data.get('spot')!).reminderSent).toBe(true);
+    const broken = { ...env, PARKING_KV: { get: () => Promise.reject(new Error('KV down')) } } as unknown as Env;
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(scheduled({ scheduledTime: now, cron: '* * * * *', noRetry() {} } as ScheduledController, broken)).resolves.toBeUndefined();
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('reminder check failed'));
+    err.mockRestore();
   });
 });
 
 describe('/api/spot', () => {
   let h: Harness;
-  beforeEach(async () => {
-    h = await createHarness();
+  beforeEach(() => {
+    h = createHarness();
   });
-  afterEach(() => vi.unstubAllGlobals());
 
   it('saves, reads and clears the spot (no token needed)', async () => {
     expect(await (await h.call('/api/spot')).json()).toBeNull();

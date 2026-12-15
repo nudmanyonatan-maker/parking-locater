@@ -1,7 +1,7 @@
 {
   "name": "Parking Locator",
   "short_name": "Parking",
-  "description": "Find parking near 403 Audubon and find your car",
+  "description": "Where your car is parked near 403 Audubon, and when to move it",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

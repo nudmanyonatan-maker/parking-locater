@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cleaningAt,
   cleaningNear,
+  formatAge,
   formatDistance,
   haversineMeters,
   hydrantNear,
@@ -98,5 +99,16 @@ describe('fire hydrants by the car', () => {
   });
   it('stays quiet away from hydrants', () => {
     expect(hydrantNear({ lat: 40.85, lng: -73.95 })).toBeNull(); // the Hudson
+  });
+});
+
+describe('formatAge', () => {
+  it('says how long ago, coarsening as it grows', () => {
+    expect(formatAge(null)).toBe('never');
+    expect(formatAge(2)).toBe('just now');
+    expect(formatAge(18)).toBe('18 sec ago');
+    expect(formatAge(185)).toBe('3 min ago');
+    expect(formatAge(7300)).toBe('2 hr ago');
+    expect(formatAge(200_000)).toBe('2 d ago');
   });
 });
