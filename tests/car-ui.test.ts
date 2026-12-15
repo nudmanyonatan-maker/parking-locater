@@ -94,8 +94,8 @@ describe('fire hydrants by the car', () => {
     const near = hydrantNear({ lat: h.lat + 6 / 111_320, lng: h.lng })!; // 6 m north
     expect(near.meters).toBeLessThanOrEqual(6.1);
     expect(near.tone).toBe(near.meters > 3.8 ? 'soon' : 'late');
-    expect(hydrantText({ meters: 6, tone: 'soon' })).toBe('Fire hydrant ~20 ft from your car. Keep 5+ ft clear.');
-    expect(hydrantText({ meters: 1, tone: 'late' })).toBe('Fire hydrant right by your car (~3 ft). Keep 5+ ft clear.');
+    expect(hydrantText({ meters: 6, tone: 'soon' })).toBe('Hydrant ~20 ft away');
+    expect(hydrantText({ meters: 1, tone: 'late' })).toBe('Hydrant only ~3 ft away');
   });
   it('stays quiet away from hydrants', () => {
     expect(hydrantNear({ lat: 40.85, lng: -73.95 })).toBeNull(); // the Hudson

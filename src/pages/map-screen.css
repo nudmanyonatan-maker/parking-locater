@@ -73,6 +73,13 @@
   --rule-text: var(--label-2);
 }
 
+/* At night a full-strength rule glows; mix it a little toward the plate. */
+@media (prefers-color-scheme: dark) {
+  .sign::before {
+    border-color: color-mix(in srgb, var(--rule) 72%, var(--surface));
+  }
+}
+
 .sign-glyph {
   flex: none;
   display: grid;
@@ -238,13 +245,18 @@
   font-weight: 700;
 }
 
-.car-hydrant {
-  margin: 0 -2px;
-  padding: 10px 12px;
-  border-radius: 12px;
+/* A fact like the others, with an amber hydrant; red text when it's likely too close. */
+.car-hydrant svg {
+  color: var(--orange);
+}
+
+.car-hydrant.is-late {
   font-weight: 700;
-  color: var(--tone-text);
-  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: var(--red-text);
+}
+
+.car-hydrant.is-late svg {
+  color: var(--red);
 }
 
 .side-link {

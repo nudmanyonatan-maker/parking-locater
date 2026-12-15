@@ -79,10 +79,10 @@ export function hydrantNear(p: LatLng): { at: LatLng; meters: number; tone: 'soo
   return best && { ...best, tone: best.meters <= HYDRANT_BLOCKING_M ? 'late' : 'soon' };
 }
 
-/** "Fire hydrant ~20 ft away. Keep 5+ ft clear." */
+/** "Hydrant ~20 ft away", or "Hydrant only ~3 ft away" when it's likely too close. */
 export function hydrantText(h: { meters: number; tone: 'soon' | 'late' }): string {
   const d = formatDistance(h.meters);
-  return `${h.tone === 'late' ? `Fire hydrant right by your car (~${d}).` : `Fire hydrant ~${d} from your car.`} Keep 5+ ft clear.`;
+  return h.tone === 'late' ? `Hydrant only ~${d} away` : `Hydrant ~${d} away`;
 }
 
 /** Minutes on foot: street-grid detour (~1.25x the straight line) at ~80 m a minute. */

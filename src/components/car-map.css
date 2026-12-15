@@ -89,6 +89,15 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
 
+/* At night a white disc glares; use a dark one with a light house and ring. */
+@media (prefers-color-scheme: dark) {
+  .home-pin {
+    border-color: rgba(241, 243, 244, 0.8);
+    background: var(--surface-3);
+    color: var(--label);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .car-pin.is-dropping > * {
     animation: none;

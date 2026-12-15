@@ -50,6 +50,51 @@ function mapLook(): Look {
   return LOOKS.includes(q as Look) ? (q as Look) : 'standard';
 }
 const styleUrl = (look: Look) => `https://tiles.openfreemap.org/styles/${dark() ? 'dark' : look === 'clean' ? 'positron' : 'liberty'}`;
+
+/** Night colours, matched to the app's dark plates. */
+const NIGHT_BG = '#1b1f24';
+const NIGHT_WATER = '#102131';
+const NIGHT: Record<string, Record<string, unknown>> = {
+  background: { 'background-color': NIGHT_BG },
+  water: { 'fill-color': NIGHT_WATER },
+  waterway: { 'line-color': NIGHT_WATER },
+  landuse_residential: { 'fill-color': '#1e2328', 'fill-opacity': 1 },
+  landuse_park: { 'fill-color': '#1a2922' },
+  landcover_wood: { 'fill-color': '#1a2922', 'fill-pattern': undefined },
+  building: { 'fill-color': '#262b31', 'fill-outline-color': '#2e343b' },
+  road_area_pier: { 'fill-color': NIGHT_BG },
+  road_pier: { 'line-color': NIGHT_BG },
+  highway_path: { 'line-color': '#2f353c' },
+  highway_minor: { 'line-color': '#383f47', 'line-opacity': 1 },
+  highway_major_casing: { 'line-color': NIGHT_BG },
+  highway_major_inner: { 'line-color': '#4b535c' },
+  highway_major_subtle: { 'line-color': '#3d4248' },
+  highway_motorway_casing: { 'line-color': NIGHT_BG },
+  highway_motorway_inner: { 'line-color': '#59616a' },
+  highway_motorway_subtle: { 'line-color': '#3d4248' },
+  highway_name_other: { 'text-color': '#aeb5bc', 'text-halo-color': NIGHT_BG, 'text-halo-width': 1.5 },
+  highway_name_motorway: { 'text-color': '#b9c0c6' },
+  water_name: { 'text-color': '#6b95bd', 'text-halo-color': NIGHT_WATER },
+};
+const nightPaint = (id: string): Record<string, unknown> | undefined =>
+  NIGHT[id] ??
+  (id.startsWith('place_')
+    ? { 'text-color': '#8f979f', 'text-halo-color': 'rgba(27, 31, 36, 0.85)' }
+    : id.startsWith('railway')
+      ? { 'line-color': id.endsWith('dashline') ? NIGHT_BG : '#3a4047' }
+      : undefined);
+
+/** OpenFreeMap's dark style is near-black with grey-on-black streets; relight it so blocks and names read at night. */
+function night(style: maplibregl.StyleSpecification): maplibregl.StyleSpecification {
+  const layers = style.layers.map((layer) => {
+    const over = nightPaint(layer.id);
+    if (!over) return layer;
+    const paint: Record<string, unknown> = { ...(layer.paint as Record<string, unknown> | undefined), ...over };
+    for (const k of Object.keys(paint)) if (paint[k] === undefined) delete paint[k];
+    return { ...layer, paint } as maplibregl.LayerSpecification;
+  });
+  return { ...style, layers };
+}
 const firstSymbol = (map: maplibregl.Map) => map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
 
 /** Aerial photos under the street names. */
@@ -145,7 +190,7 @@ function addHydrants(map: maplibregl.Map) {
     paint: {
       'circle-color': dark() ? '#f0505a' : '#cc1f2f',
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 16.4, 2, 18, 5.5],
-      'circle-stroke-color': dark() ? '#16191c' : '#ffffff',
+      'circle-stroke-color': dark() ? NIGHT_BG : '#ffffff',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 16.4, 0.8, 18, 1.8],
       'circle-opacity': ['interpolate', ['linear'], ['zoom'], 16.4, 0, 16.8, 1],
       'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 16.4, 0, 16.8, 1],
@@ -190,7 +235,7 @@ function addPoiLayer(map: maplibregl.Map) {
     },
     paint: {
       'text-color': dark() ? '#c9ced3' : '#3a4148',
-      'text-halo-color': dark() ? '#16191c' : '#ffffff',
+      'text-halo-color': dark() ? NIGHT_BG : '#ffffff',
       'text-halo-width': 1.4,
       'icon-opacity': ['interpolate', ['linear'], ['zoom'], 16.2, 0, 16.6, 1],
       'text-opacity': ['interpolate', ['linear'], ['zoom'], 16.2, 0, 16.6, 1],
@@ -255,12 +300,13 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     const look = mapLook();
     const map = new maplibregl.Map({
       container: container.current,
-      style: styleUrl(look),
       center: ll(start),
       zoom: 16,
       pitch: look === '3d' ? 55 : 0,
       attributionControl: { compact: true },
     });
+    // Set here rather than in the options so the dark style is relit before its first frame.
+    map.setStyle(styleUrl(look), { transformStyle: (_prev, next) => (dark() ? night(next) : next) });
     mapRef.current = map;
     collapseAttribution(map);
     const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserLocation: true });

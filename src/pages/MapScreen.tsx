@@ -108,6 +108,13 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
   const cleaning = car ? cleaningAt(car, now, spot?.faceId) : null;
   const moveBy = spot ? moveByStatus(spot, now) : null;
   const hydrant = car ? hydrantNear(car) : null;
+  // One line like the other facts: red (and announced) only when it's likely too close.
+  const hydrantLine = hydrant && (
+    <p className={`car-hydrant${hydrant.tone === 'late' ? ' is-late' : ''}`} role={hydrant.tone === 'late' ? 'alert' : undefined}>
+      <HydrantGlyph size={18} />
+      <span>{hydrantText(hydrant)}</span>
+    </p>
+  );
 
   const run = async (label: string, action: () => Promise<unknown>, failure: string) => {
     setBusy(label);
@@ -121,15 +128,15 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
     }
   };
 
-  /** Save the car here; the move-by time comes from this block's street cleaning. Buzzes if it's next to a hydrant. */
+  /** Save the car here; the move-by time comes from this block's street cleaning. Buzzes if it's right by a hydrant. */
   const park = async (p: LatLng, faceId?: string | null, keepNote = true) => {
     const auto = moveByFor(p, Date.now(), faceId);
     // Moving the pin or switching sides keeps the note; a fresh "I parked here" clears it.
     await save({ lat: p.lat, lng: p.lng, note: keepNote ? (spot?.note ?? '') : '', moveBy: auto.moveBy, faceId: auto.faceId });
     const h = hydrantNear(p);
-    if (h && (spot?.lat !== p.lat || spot?.lng !== p.lng)) {
+    if (h?.tone === 'late' && (spot?.lat !== p.lat || spot?.lng !== p.lng)) {
       navigator.vibrate?.([200, 100, 200]);
-      toast(hydrantText(h), 'error', 7000);
+      toast(`${hydrantText(h)}. Check the curb.`, 'error', 6000);
     }
   };
 
@@ -326,12 +333,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
 
             {(hydrant || cleaning || spot.note) && (
               <div className="car-facts">
-                {hydrant && (
-                  <p className={`car-hydrant tone-${hydrant.tone === 'late' ? 'red' : 'orange'}`} role="alert">
-                    <HydrantGlyph size={18} />
-                    <span>{hydrantText(hydrant)}</span>
-                  </p>
-                )}
+                {hydrant?.tone === 'late' && hydrantLine}
                 {cleaning && (
                   <p>
                     <BrushCleaning size={18} aria-hidden="true" />
@@ -356,6 +358,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
                     <span>{spot.note}</span>
                   </p>
                 )}
+                {hydrant?.tone === 'soon' && hydrantLine}
               </div>
             )}
 

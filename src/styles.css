@@ -54,6 +54,8 @@
   --plate-shadow: 0 1px 0 rgba(20, 24, 28, 0.05), 0 10px 28px -8px rgba(20, 24, 28, 0.32);
   --card-shadow: 0 1px 0 rgba(20, 24, 28, 0.04), 0 2px 10px rgba(20, 24, 28, 0.06);
   --map-bg: #e4e2dc;
+  /* The thin white rule inside the green button. */
+  --go-rule: rgba(255, 255, 255, 0.55);
 
   --r-8: 8px;
   --r-12: 12px;
@@ -101,9 +103,11 @@
     --glass-bg: rgba(34, 39, 44, 0.86);
     --glass-border: rgba(255, 255, 255, 0.08);
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 26px rgba(0, 0, 0, 0.45);
-    --plate-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.6);
+    /* A faint light edge so plates read against the night map, not a heavy black halo. */
+    --plate-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 10px 28px -10px rgba(0, 0, 0, 0.55);
     --card-shadow: none;
-    --map-bg: #1d2024;
+    --map-bg: #1b1f24;
+    --go-rule: rgba(255, 255, 255, 0.28);
   }
 }
 
@@ -185,46 +189,6 @@ img {
   border: 0;
 }
 
-/* ---- Tones ---------------------------------------------------------------- */
-
-.tone-green {
-  --tone: var(--green);
-  --tone-text: var(--green-text);
-}
-.tone-yellow {
-  --tone: var(--yellow);
-  --tone-text: var(--yellow-text);
-}
-.tone-red {
-  --tone: var(--red);
-  --tone-text: var(--red-text);
-}
-.tone-gray {
-  --tone: var(--gray);
-  --tone-text: var(--label-2);
-}
-.tone-blue {
-  --tone: var(--blue);
-  --tone-text: var(--blue-text);
-}
-.tone-orange {
-  --tone: var(--orange);
-  --tone-text: var(--orange-text);
-}
-.tone-purple {
-  --tone: var(--purple);
-  --tone-text: var(--purple);
-}
-
-.dot {
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--tone, var(--gray));
-}
-
 /* ---- Glass ---------------------------------------------------------------- */
 
 .glass {
@@ -280,7 +244,7 @@ img {
   color: var(--on-go);
   box-shadow:
     inset 0 0 0 3px var(--go-bg),
-    inset 0 0 0 4.5px rgba(255, 255, 255, 0.55);
+    inset 0 0 0 4.5px var(--go-rule);
 }
 
 .btn-plain {
