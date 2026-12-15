@@ -1,122 +1,294 @@
-/* One-screen car map: full-bleed map, frosted top card (map-page.css), bottom car card, Find parking sheet. */
+/* The car map screen: the sign (top), the car card (bottom), the placing
+   crosshair and the Find parking sheet. Frame and controls: map-page.css. */
 
-/* MapLibre's own buttons are replaced by ours; the map credits are a small ⓘ under them. */
+/* MapLibre's own buttons are replaced by ours; the map credits are a small ⓘ
+   under the map controls (--top-h: height of the sign + controls stack). */
 .map-page .maplibregl-ctrl-top-right {
   display: none;
 }
 
 .map-page .maplibregl-ctrl-bottom-right {
-  top: calc(var(--safe-top) + 82px + 92px + 10px);
+  top: calc(var(--top-h, 170px) + 8px);
   bottom: auto;
-  right: calc(max(12px, var(--safe-right)) + 11px);
+  right: calc(max(10px, var(--safe-right)) + 11px);
 }
 
 .map-page .maplibregl-ctrl-attrib.maplibregl-compact {
   margin: 0;
-  opacity: 0.6;
+  opacity: 0.55;
 }
 
 .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show {
   opacity: 1;
 }
 
-.status-pill {
-  gap: 10px;
-  padding: 8px 10px 8px 8px;
+@media (min-width: 760px) {
+  .map-page .maplibregl-ctrl-bottom-right {
+    top: calc(var(--safe-top) + 16px + 93px + 8px);
+    right: calc(max(16px, var(--safe-right)) + 11px);
+  }
+
+  .is-finding .maplibregl-ctrl-bottom-right {
+    visibility: hidden;
+  }
 }
 
-/* Alerts bell, coloured like the move-by status; filled when alerts are on. */
-.bell-btn {
+/* ---- The sign ---------------------------------------------------------------
+   A parking-sign plate. Its inset rule says how urgent the move is:
+   green (plenty of time), amber (within 30 minutes), red (now or passed). */
+
+.sign {
+  --rule: var(--green);
+  --rule-text: var(--green-text);
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  padding: 14px 12px 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--plate-shadow);
+}
+
+.sign::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid var(--rule);
+  border-radius: 11px;
+  pointer-events: none;
+  transition: border-color 400ms var(--ease);
+}
+
+.sign-soon {
+  --rule: var(--orange);
+  --rule-text: var(--orange-text);
+}
+
+.sign-late {
+  --rule: var(--red);
+  --rule-text: var(--red-text);
+}
+
+.sign-off {
+  --rule: var(--fill-2);
+  --rule-text: var(--label-2);
+}
+
+.sign-glyph {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  min-height: 46px;
+}
+
+.sign-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sign-lead {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--label-2);
+}
+
+.sign-main {
+  margin-top: 1px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.sign-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--label-2);
+}
+
+.sign-sub strong {
+  font-weight: 700;
+  color: var(--rule-text);
+}
+
+.sign-skeleton {
+  height: 44px;
+  max-width: 220px;
+}
+
+/* Alerts bell: filled green when an alert is set. */
+.bell-btn {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--fill);
-  color: var(--label-2);
+  color: var(--label);
   cursor: pointer;
-}
-
-.bell-btn.tone-green {
-  color: var(--green-text);
-}
-
-.bell-btn.tone-orange {
-  color: var(--orange-text);
-}
-
-.bell-btn.tone-red {
-  color: var(--red-text);
+  transition:
+    background-color var(--dur) var(--ease),
+    transform 120ms var(--ease);
 }
 
 .bell-btn.is-on {
-  background: var(--blue);
-  color: #fff;
-}
-
-.bell-btn.is-on.tone-green {
-  background: var(--green);
-}
-
-.bell-btn.is-on.tone-orange {
-  background: var(--orange);
-}
-
-.bell-btn.is-on.tone-red {
-  background: var(--red);
+  background: var(--go-bg);
+  color: var(--on-go);
 }
 
 .bell-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
-.bell-btn:active {
-  transform: scale(0.94);
+.bell-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+/* ---- The car card ------------------------------------------------------------ */
+
+.car-card {
+  position: absolute;
+  z-index: 20;
+  left: max(10px, var(--safe-left));
+  right: max(10px, var(--safe-right));
+  bottom: calc(10px + var(--safe-bottom));
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--plate-shadow);
+}
+
+.car-skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.car-skeleton .skeleton {
+  height: 56px;
+  border-radius: 14px;
+}
+
+.car-skeleton .skeleton + .skeleton {
+  height: 46px;
+}
+
+.car-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.car-where {
+  flex: 1;
+  min-width: 0;
+}
+
+.car-where h2 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.car-where p {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .find-btn {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 12px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
   border: 0;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--blue) 13%, transparent);
-  color: var(--blue-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 13px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  transition: transform 120ms var(--ease);
 }
 
 .find-btn:active {
   transform: scale(0.96);
 }
 
-.car-card {
-  position: absolute;
-  z-index: 20;
-  left: max(12px, var(--safe-left));
-  right: max(12px, var(--safe-right));
-  bottom: calc(12px + var(--safe-bottom));
-  max-width: 560px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
+.car-facts {
+  display: grid;
   gap: 10px;
-  padding: 14px;
-  border-radius: 24px;
+  margin: 0;
+  padding: 12px 2px 0;
+  border-top: 1px solid var(--separator);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--label-2);
+}
+
+.car-facts p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.car-facts svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.car-facts .warn {
+  color: var(--orange-text);
+  font-weight: 700;
+}
+
+.car-hydrant {
+  margin: 0 -2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--tone-text);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+}
+
+.side-link {
+  display: inline;
+  min-height: 0;
+  margin-left: 6px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .btn-big {
   min-height: 56px;
   font-size: 18px;
+  font-weight: 700;
 }
 
 .car-row {
@@ -126,64 +298,9 @@
 }
 
 .car-row .btn {
-  font-size: 15px;
-}
-
-.car-link {
-  align-self: center;
-  min-height: 36px;
-  font-size: 15px;
-  gap: 6px;
-}
-
-.car-cleaning {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 0 4px;
-  font-size: 14px;
-  line-height: 1.35;
-  color: var(--label-2);
-}
-
-.car-cleaning svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.car-cleaning .warn {
-  color: var(--orange-text);
-  font-weight: 600;
-}
-
-.side-link {
-  display: inline;
-  min-height: 0;
-  margin-left: 6px;
-  padding: 0;
-  font-size: 14px;
-}
-
-.car-hydrant {
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--orange-text);
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
-}
-
-.car-hydrant.tone-late {
-  color: var(--red-text);
-  background: color-mix(in srgb, var(--red) 16%, transparent);
-}
-
-.car-note {
-  margin: 0;
-  padding: 0 4px;
-  font-size: 15px;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 16px;
 }
 
 .car-error {
@@ -193,7 +310,8 @@
   text-align: center;
 }
 
-/* "Drag the map to place the car": a fixed pin over the map's centre. */
+/* ---- Placing: the car pin fixed over the map's centre --------------------- */
+
 .crosshair {
   position: absolute;
   left: 50%;
@@ -202,63 +320,73 @@
   pointer-events: none;
 }
 
+.crosshair .car-pin {
+  position: absolute;
+  left: -23px;
+  bottom: 0;
+}
+
 .crosshair-dot {
   position: absolute;
-  left: -6px;
-  top: -6px;
-  width: 12px;
-  height: 12px;
+  left: -5px;
+  top: -3px;
+  width: 10px;
+  height: 6px;
   border-radius: 50%;
-  background: #16a34a;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.35);
 }
 
-.crosshair-pin {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  font-size: 28px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid #16a34a;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-}
+/* ---- Find parking sheet ----------------------------------------------------- */
 
-/* Find parking: a full sheet over the map. */
 .find-sheet {
   position: fixed;
   inset: 0;
   z-index: 40;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
-  animation: sheet-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sheet-up 340ms var(--ease-out) both;
 }
 
-.find-scroll {
-  height: 100%;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+.find-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 12px) max(12px, var(--safe-right)) 10px max(16px, var(--safe-left));
+}
+
+.find-head h2 {
+  flex: 1;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .find-close {
-  position: fixed;
-  z-index: 41;
-  top: calc(var(--safe-top) + 12px);
-  right: max(12px, var(--safe-right));
+  flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: var(--fill);
   color: var(--label);
   cursor: pointer;
+}
+
+.find-close:active {
+  background: var(--fill-2);
+}
+
+.find-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes sheet-up {
@@ -270,13 +398,73 @@
   }
 }
 
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .find-sheet {
     animation: none;
   }
 }
 
-/* "Move by Tomorrow 11:30 AM" doesn't fit next to the bell and Find parking on a phone: wrap it. */
-.status-pill .status-sub {
-  white-space: normal;
+/* ---- Wide screens: a left column of plates, Find parking as a right panel ---- */
+
+@media (min-width: 760px) {
+  .car-card {
+    left: max(16px, var(--safe-left));
+    right: auto;
+    bottom: calc(16px + var(--safe-bottom));
+    width: 420px;
+    margin: 0;
+  }
+
+  .find-sheet {
+    inset: 12px max(12px, var(--safe-right)) 12px auto;
+    width: 440px;
+    border-radius: 24px;
+    box-shadow: var(--plate-shadow);
+    overflow: hidden;
+    animation-name: sheet-in;
+  }
+
+  .find-head {
+    padding-top: 14px;
+  }
+
+  /* The panel covers the map controls; they're not needed while it's open. */
+  .is-finding .map-controls {
+    visibility: hidden;
+  }
+}
+
+/* Small phones (iPhone SE and narrower): tighter type, Find parking as just its P. */
+@media (max-width: 359px) {
+  .sign {
+    gap: 10px;
+    padding-left: 13px;
+  }
+
+  .sign-main {
+    font-size: 22px;
+  }
+
+  .car-where h2 {
+    font-size: 20px;
+  }
+
+  .find-btn {
+    padding: 0 10px;
+  }
+
+  .find-btn span {
+    display: none;
+  }
 }

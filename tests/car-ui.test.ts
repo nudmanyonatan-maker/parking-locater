@@ -10,6 +10,8 @@ import {
   longestFree,
   moveByFor,
   moveByStatus,
+  untilText,
+  walkMinutes,
   walkUrl,
   whenText,
 } from '../src/lib/car';
@@ -31,6 +33,23 @@ describe('car helpers', () => {
     expect(moveByStatus({ moveBy: wed10 + 20 * 60_000 }, wed10)).toEqual({ text: 'Move by Today 10:20 AM', tone: 'soon' });
     expect(moveByStatus({ moveBy: wed10 - 60_000 }, wed10)?.tone).toBe('late');
     expect(moveByStatus({ moveBy: null }, wed10)).toBeNull();
+  });
+  it('counts down to the move-by time', () => {
+    const min = 60_000;
+    expect(untilText(wed10 + 25 * min, wed10)).toBe('in 25 min');
+    expect(untilText(wed10 + 30_000, wed10)).toBe('in 1 min');
+    expect(untilText(wed10 + 190 * min, wed10)).toBe('in 3 h 10 min');
+    expect(untilText(wed10 + 180 * min, wed10)).toBe('in 3 h');
+    expect(untilText(wed10 + 14 * 60 * min + 5 * min, wed10)).toBe('in 14 h');
+    expect(untilText(wed10 + 26 * 60 * min, wed10)).toBe('in 1 day 2 h');
+    expect(untilText(wed10 + 24 * 60 * min, wed10)).toBe('in 1 day');
+    expect(untilText(wed10 + 100 * 60 * min, wed10)).toBe('in 4 days');
+    expect(untilText(wed10, wed10)).toBeNull();
+    expect(untilText(wed10 - min, wed10)).toBeNull();
+  });
+  it('estimates the walk', () => {
+    expect(walkMinutes(10)).toBe(1);
+    expect(walkMinutes(320)).toBe(5);
   });
 });
 

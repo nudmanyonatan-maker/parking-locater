@@ -1,12 +1,14 @@
-// The whole app: is there a spot, does my car fit, and the live camera to check.
+// Find parking: is there a spot, does my car fit, the live camera to check,
+// and street cleaning on the blocks around home.
 
-import { Check, CircleCheck, CircleHelp, CircleX, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Check, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CAR } from '../../shared/car';
 import { hydrantMarks } from '../../shared/curb-gaps';
 import { formatAge } from '../../shared/freshness';
 import type { Region } from '../../shared/types';
 import { FrameView } from '../components/FrameView';
+import { NoParkGlyph, ParkGlyph } from '../components/Glyphs';
 import { StreetCleaningCard } from '../components/StreetCleaningCard';
 import { useFrame } from '../hooks/useFrame';
 import { useParking } from '../hooks/useParking';
@@ -17,13 +19,12 @@ import { getCalibration } from '../lib/api';
 import { ageSeconds } from '../lib/format';
 import './home.css';
 
-const ICON: Record<AnswerTone | 'checking', typeof CircleCheck> = {
-  yes: CircleCheck,
-  maybe: CircleHelp,
-  no: CircleX,
-  unknown: CircleHelp,
-  checking: LoaderCircle,
-};
+/** The answer's sign: a green P for yes, amber for maybe, no-parking for no, gray while unsure. */
+function AnswerGlyph({ tone }: { tone: AnswerTone | 'checking' }) {
+  if (tone === 'no') return <NoParkGlyph size={52} />;
+  const color = tone === 'yes' ? 'var(--go-bg)' : tone === 'maybe' ? 'var(--orange)' : 'var(--gray)';
+  return <ParkGlyph size={48} color={color} className={tone === 'checking' ? 'pulse' : undefined} />;
+}
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -55,7 +56,6 @@ export function HomePage() {
   const frame = useFrame(camera?.id ?? null, { intervalMs: 10_000, active: visible });
 
   const tone: AnswerTone | 'checking' = answer ? answer.tone : 'checking';
-  const Icon = ICON[tone];
   const title = answer?.title ?? (parking.error ? "Can't reach the server" : 'Checking the street…');
   const detail = answer?.detail ?? (parking.error ? parking.error.message : '');
 
@@ -72,9 +72,11 @@ export function HomePage() {
   return (
     <main className="home">
       <section className={`answer answer-${tone}`} aria-live="polite">
-        <Icon className={tone === 'checking' ? 'spin' : undefined} size={44} strokeWidth={2.2} aria-hidden="true" />
-        <h1>{title}</h1>
-        {detail && <p>{detail}</p>}
+        <AnswerGlyph tone={tone} />
+        <div>
+          <h1>{title}</h1>
+          {detail && <p>{detail}</p>}
+        </div>
       </section>
 
       {facts && (
@@ -131,17 +133,27 @@ export function HomePage() {
           ) : (
             <span>Just a look, no parking check here</span>
           )}
-          {frameAge && <span className="cam-age">Camera {frameAge}</span>}
+          {frameAge && (
+            <span className="cam-age">
+              <i className="live-dot" /> Camera {frameAge}
+            </span>
+          )}
         </figcaption>
       </figure>
 
-      <button type="button" className="check" onClick={checkAgain} disabled={parking.working}>
-        <RefreshCw size={20} className={parking.working ? 'spin' : undefined} aria-hidden="true" />
-        {parking.working ? 'Checking…' : 'Check again'}
-      </button>
-      {parking.data?.summary.updatedAt && !parking.working && (
-        <p className="checked">Checked {formatAge(ageSeconds(parking.data.summary.updatedAt, now))}</p>
-      )}
+      <div className="check-row">
+        <p className="checked">
+          {parking.working
+            ? 'Checking the cameras…'
+            : parking.data?.summary.updatedAt
+              ? `Checked ${formatAge(ageSeconds(parking.data.summary.updatedAt, now))}. Updates every minute.`
+              : 'Updates every minute.'}
+        </p>
+        <button type="button" className="btn btn-plain btn-sm" onClick={checkAgain} disabled={parking.working}>
+          <RefreshCw size={16} className={parking.working ? 'spin' : undefined} aria-hidden="true" />
+          Check again
+        </button>
+      </div>
 
       <StreetCleaningCard now={now} />
     </main>

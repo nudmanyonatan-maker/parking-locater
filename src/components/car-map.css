@@ -3,46 +3,94 @@
   inset: 0;
 }
 
-.map-pin {
+/* The car: a green street-sign plate on a short white post; the foot of the
+   post is the spot. MapLibre positions the marker element with `transform`,
+   so motion goes on the children. */
+.car-pin {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.map-pin-car {
-  width: 50px;
-  height: 50px;
-  font-size: 28px;
-  border: 3px solid #16a34a;
+  width: 46px;
   cursor: grab;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-  animation: car-pulse 2s ease-out infinite;
+  color: #fff;
 }
 
-.map-pin-home {
-  width: 42px;
-  height: 42px;
-  font-size: 22px;
-  border: 3px solid #f59e0b;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+.car-pin-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2.5px solid #fff;
+  border-radius: 13px;
+  background: var(--go-bg);
+  box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 180ms var(--ease),
+    box-shadow 180ms var(--ease);
 }
 
-@keyframes car-pulse {
+.car-pin-plate::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.car-pin-tail {
+  width: 4px;
+  height: 12px;
+  margin-top: -1px;
+  border-radius: 0 0 2px 2px;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+}
+
+.car-pin.is-lifted {
+  cursor: grabbing;
+}
+
+.car-pin.is-lifted .car-pin-plate {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: 0 16px 22px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* `backwards`, not `both`: once landed, the lifted pose (dragging) must be able to apply. */
+.car-pin.is-dropping > * {
+  animation: pin-drop 460ms var(--ease-out) backwards;
+}
+
+@keyframes pin-drop {
   0% {
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(22, 163, 74, 0.5);
+    opacity: 0;
+    transform: translateY(-22px);
   }
-  70% {
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 0 0 16px rgba(22, 163, 74, 0);
+  60% {
+    opacity: 1;
+    transform: translateY(2px);
   }
   100% {
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(22, 163, 74, 0);
+    transform: none;
   }
+}
+
+/* Home: an ink disc with a house. */
+.home-pin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--surface);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .map-pin-car {
+  .car-pin.is-dropping > * {
     animation: none;
   }
 }

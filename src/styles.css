@@ -1,43 +1,59 @@
-/* ParkNearMe design system: iOS-style tokens, base elements and shared controls.
-   Page- and component-specific styles live next to their components. */
+/* Parking Locator design system: NYC curbside. Concrete background, white sign
+   plates, asphalt ink, street-sign green for "go", regulation red for street
+   cleaning and "late", caution amber for "soon". Type is Overpass (from the
+   Highway Gothic road-sign lettering). Page- and component-specific styles live
+   next to their components. */
+
+/* Overpass's middle dot hugs the next word ("lane ·PARKING"); take just that character from a system face. */
+@font-face {
+  font-family: 'Middot';
+  src: local('Helvetica Neue'), local('HelveticaNeue'), local('Helvetica'), local('Arial'), local('Roboto'), local('DejaVu Sans');
+  unicode-range: U+00B7;
+}
 
 :root {
   color-scheme: light dark;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
-  --font-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font: 'Middot', 'Overpass Variable', 'Overpass', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-rounded: var(--font);
 
-  --bg: #f2f2f7;
+  --bg: #e7eaed;
   --surface: #ffffff;
-  --surface-2: #f2f2f7;
-  --surface-3: #e5e5ea;
+  --surface-2: #f1f3f5;
+  --surface-3: #dfe3e7;
   --surface-raised: #ffffff;
-  --label: #000000;
-  --label-2: rgba(60, 60, 67, 0.6);
-  --label-3: rgba(60, 60, 67, 0.3);
-  --separator: rgba(60, 60, 67, 0.2);
-  --fill: rgba(120, 120, 128, 0.12);
-  --fill-2: rgba(120, 120, 128, 0.2);
+  --label: #1f2429;
+  --label-2: rgba(31, 36, 41, 0.66);
+  --label-3: rgba(31, 36, 41, 0.38);
+  --separator: rgba(31, 36, 41, 0.14);
+  --fill: rgba(31, 36, 41, 0.07);
+  --fill-2: rgba(31, 36, 41, 0.13);
 
-  --blue: #007aff;
-  --green: #34c759;
-  --yellow: #ffcc00;
-  --red: #ff3b30;
-  --gray: #8e8e93;
-  --orange: #ff9500;
-  --purple: #af52de;
-  --on-yellow: #1c1c1e;
-  /* Text-safe variants of the tints (yellow text on white is unreadable). */
-  --green-text: #248a3d;
-  --yellow-text: #a05a00;
-  --red-text: #d70015;
-  --blue-text: #0066d6;
-  --orange-text: #c93400;
+  /* Street-sign green: primary actions, "yes", ok. */
+  --green: #0b7a52;
+  --go-bg: #0a7048;
+  --on-go: #ffffff;
+  /* Regulation red: street cleaning, "no", late. */
+  --red: #cc1f2f;
+  /* Caution amber: soon, "maybe". */
+  --orange: #e8930c;
+  --yellow: #f2c200;
+  --blue: #1763d4;
+  --gray: #8a9096;
+  --purple: #8a4fd0;
+  --on-yellow: #1f2429;
+  /* Text-safe variants of the tints. */
+  --green-text: #08633f;
+  --yellow-text: #7a5600;
+  --red-text: #b31a28;
+  --blue-text: #1458bd;
+  --orange-text: #8f5200;
 
-  --glass-bg: rgba(255, 255, 255, 0.74);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 30px rgba(0, 0, 0, 0.12);
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.06);
-  --map-bg: #ebe8e1;
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(31, 36, 41, 0.08);
+  --glass-shadow: 0 1px 1px rgba(20, 24, 28, 0.06), 0 6px 22px rgba(20, 24, 28, 0.16);
+  --plate-shadow: 0 1px 0 rgba(20, 24, 28, 0.05), 0 10px 28px -8px rgba(20, 24, 28, 0.32);
+  --card-shadow: 0 1px 0 rgba(20, 24, 28, 0.04), 0 2px 10px rgba(20, 24, 28, 0.06);
+  --map-bg: #e4e2dc;
 
   --r-8: 8px;
   --r-12: 12px;
@@ -45,6 +61,7 @@
   --r-20: 20px;
   --r-28: 28px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur: 220ms;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -55,35 +72,38 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --surface-3: #3a3a3c;
-    --surface-raised: #2c2c2e;
-    --label: #ffffff;
-    --label-2: rgba(235, 235, 245, 0.6);
-    --label-3: rgba(235, 235, 245, 0.3);
-    --separator: rgba(84, 84, 88, 0.65);
-    --fill: rgba(118, 118, 128, 0.24);
-    --fill-2: rgba(118, 118, 128, 0.36);
+    --bg: #16191c;
+    --surface: #22272c;
+    --surface-2: #2b3036;
+    --surface-3: #363c43;
+    --surface-raised: #2b3036;
+    --label: #f1f3f4;
+    --label-2: rgba(241, 243, 244, 0.66);
+    --label-3: rgba(241, 243, 244, 0.36);
+    --separator: rgba(255, 255, 255, 0.12);
+    --fill: rgba(255, 255, 255, 0.08);
+    --fill-2: rgba(255, 255, 255, 0.15);
 
-    --blue: #0a84ff;
-    --green: #30d158;
-    --yellow: #ffd60a;
-    --red: #ff453a;
-    --orange: #ff9f0a;
-    --purple: #bf5af2;
-    --green-text: #30d158;
-    --yellow-text: #ffd60a;
-    --red-text: #ff6961;
-    --blue-text: #409cff;
-    --orange-text: #ffb340;
+    --green: #2fb581;
+    --go-bg: #138257;
+    --red: #f0505a;
+    --orange: #f2a33a;
+    --yellow: #ffd23f;
+    --blue: #4c8ff5;
+    --gray: #8d949b;
+    --purple: #b98af0;
+    --green-text: #5fd3a3;
+    --yellow-text: #ffd23f;
+    --red-text: #ff7d84;
+    --blue-text: #79acff;
+    --orange-text: #ffc061;
 
-    --glass-bg: rgba(36, 36, 38, 0.72);
-    --glass-border: rgba(255, 255, 255, 0.09);
-    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.45);
+    --glass-bg: rgba(34, 39, 44, 0.86);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 26px rgba(0, 0, 0, 0.45);
+    --plate-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.6);
     --card-shadow: none;
-    --map-bg: #1d1d1f;
+    --map-bg: #1d2024;
   }
 }
 
@@ -111,8 +131,7 @@ body {
   margin: 0;
   font-family: var(--font);
   font-size: 17px;
-  line-height: 1.29;
-  letter-spacing: -0.01em;
+  line-height: 1.35;
   color: var(--label);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -150,7 +169,7 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--blue) 65%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--blue) 70%, transparent);
   outline-offset: 2px;
 }
 
@@ -269,14 +288,18 @@ img {
   flex: none;
 }
 
+/* Primary: a street-name blade (green plate, thin white inset rule). */
 .btn-primary {
-  background: var(--blue);
-  color: #fff;
+  background: var(--go-bg);
+  color: var(--on-go);
+  box-shadow:
+    inset 0 0 0 3px var(--go-bg),
+    inset 0 0 0 4.5px rgba(255, 255, 255, 0.55);
 }
 
 .btn-secondary {
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue-text);
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+  color: var(--green-text);
 }
 
 .btn-plain {
@@ -306,7 +329,7 @@ img {
   padding: 0 4px;
   background: none;
   border: 0;
-  color: var(--blue);
+  color: var(--green-text);
   font-size: 17px;
   cursor: pointer;
   display: inline-flex;
@@ -918,10 +941,16 @@ textarea.field {
   gap: 8px;
   max-width: calc(100vw - 32px);
   padding: 12px 18px;
-  border-radius: 24px;
+  border-radius: 16px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--label);
+  line-height: 1.3;
+  color: var(--bg);
+  background: var(--label);
+  border: 0;
+  box-shadow: var(--plate-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transform: translateX(-50%);
   animation: toast-in 260ms var(--ease) both;
 }
@@ -931,11 +960,11 @@ textarea.field {
 }
 
 .toast.is-success svg {
-  color: var(--green);
+  color: color-mix(in srgb, var(--green) 70%, var(--bg));
 }
 
 .toast.is-error svg {
-  color: var(--red);
+  color: color-mix(in srgb, var(--red) 70%, var(--bg));
 }
 
 @keyframes toast-in {

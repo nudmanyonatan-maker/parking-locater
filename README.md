@@ -7,7 +7,7 @@ A personal parking app for around 403 Audubon Ave (Washington Heights), installa
 
 > Shows **possible parking**, never "legal parking guaranteed". A visibly empty curb can be a driveway, bus stop or a no-parking zone, and alternate-side rules are suspended on holidays. Always check the signs.
 
-- Frontend: React 19 + TypeScript + Vite 8, Lucide icons, MapLibre + OpenFreeMap tiles (My car), light/dark, safe areas, PWA.
+- Frontend: React 19 + TypeScript + Vite 8, Lucide icons, MapLibre + OpenFreeMap tiles (My car), light/dark, safe areas, PWA. The look borrows from NYC curbside signs: Overpass type (from the Highway Gothic road-sign lettering), white sign plates, street-sign green for actions, regulation red for street cleaning.
 - Backend: one Cloudflare Worker (Hono) that also serves the app. KV holds the car spot; D1 holds cameras, calibrations and detections; Workers AI does vehicle detection; a cron runs every minute (move-by reminder) and every 2 minutes (background camera checks).
 - Data: NYC TMC camera endpoints (proxied; frames never stored) and NYC DOT parking-sign open data for street cleaning (`src/data/street-cleaning.json`).
 
@@ -179,9 +179,9 @@ The `DISCORD_WEBHOOK_URL` secret from the original app stays on the Worker acros
 ## Using it
 
 1. Open the app on your phone → Share → **Add to Home Screen**.
-2. It's one map. At the car, tap **I parked here** (or **Set it on the map instead** and drag the map under the 🚗). The app finds the block side, its street-cleaning schedule, and shows **Move by** in the top card. Wrong side? Tap "… side instead?".
-3. Later: the top card says how far the car is; **Walk to car** opens Apple Maps walking directions. **Move pin** re-places it, **Got my car** clears it.
-4. **Find parking** (top right) opens the camera check (open spot that fits the Escape, 5 ft from hydrants, live camera with tabs for the three street cameras at 181st) and street cleaning around home.
+2. It's one map. Before you park, the sign at the top suggests the side near home that stays clean the longest. At the car, tap **I parked here** (or **Set on map** and drag the map under the pin). The app finds the block side and its street-cleaning schedule, and the sign shows **Move by** with a countdown; its border turns amber 30 minutes before and red once it's time. The bell asks for a phone alert an hour before. Wrong side? Tap "Parked on the … side?".
+3. Later: the card at the bottom says how far the car is and how long the walk is; **Walk to car** opens Apple Maps walking directions. **Move pin** re-places it (or drag the pin), **Got my car** clears it.
+4. **Find parking** (on the car card) opens the camera check (open spot that fits the Escape, 5 ft from hydrants, live camera with tabs for the three street cameras at 181st) and street cleaning around home. On a wide screen it opens as a side panel next to the map.
 
 The camera TMC calls "Audobon Ave @ W 181 ST" comes pre-set: it looks east along W 181st St at the north curb between Audubon and Amsterdam, with that curb lane and its hydrants already marked (`seed/calibrations.json`, migrations `0002` and `0007`). If the camera gets re-aimed, fix the outline at `/calibrate/1ccb8d7c-43d4-450e-b40c-79527766db75` (desktop recommended; it asks for the admin token, the `PARKNEARME_ADMIN_TOKEN` secret).
 

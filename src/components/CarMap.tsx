@@ -1,12 +1,13 @@
-// MapLibre map for "My car": home 🏠, the car 🚗 (draggable), a dashed line
-// between them, your live location, fire hydrants (red dots), and emoji place
-// labels for orientation.
+// MapLibre map for "My car": home (house pin), the car (a green street-sign
+// pin, draggable), a dashed line between them, your live location, and, once
+// zoomed in to street level, fire hydrants (red dots) and emoji place labels.
 // Loaded lazily (MapLibre is big); imperative bits are exposed via a ref.
 
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { hydrants, type LatLng } from '../lib/car';
+import { carPinHtml, HOME_SVG } from './Glyphs';
 import './car-map.css';
 
 export interface CarMapHandle {
@@ -17,6 +18,13 @@ export interface CarMapHandle {
   locate(): void;
 }
 
+export interface Insets {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
 interface Props {
   home: LatLng;
   car: LatLng | null;
@@ -24,11 +32,13 @@ interface Props {
   placing: boolean;
   onCarMoved(p: LatLng): void;
   onMe(p: LatLng): void;
+  /** Map area hidden under the floating cards, so framed pins stay clear of them. */
+  insets?: () => Insets;
 }
 
 const ll = (p: LatLng): [number, number] => [p.lng, p.lat];
-/** Keep framed pins clear of the top card and the bottom car card. */
-const PADDING = { top: 110, bottom: 250, left: 50, right: 70 };
+/** Used until the cards have been measured. */
+const PADDING: Insets = { top: 150, bottom: 320, left: 50, right: 80 };
 const dark = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 /** Map look. `?map=clean|satellite|3d` previews the other looks. */
@@ -87,12 +97,14 @@ function collapseAttribution(map: maplibregl.Map) {
   map.on('sourcedata', collapse);
 }
 
-function pin(className: string, text: string) {
+function pin(className: string, html: string) {
   const el = document.createElement('div');
-  el.className = `map-pin ${className}`;
-  el.textContent = text;
+  el.className = className;
+  el.innerHTML = html;
   return el;
 }
+
+const LINE = () => (dark() ? '#2fb581' : '#0a7048');
 
 // Emoji for OpenMapTiles POI classes (bodegas, Dunkin', YU, garages…).
 const POI_EMOJI: Record<string, string> = {
@@ -128,12 +140,14 @@ function addHydrants(map: maplibregl.Map) {
     id: 'hydrants',
     type: 'circle',
     source: 'hydrants',
-    minzoom: 15,
+    minzoom: 16.4,
     paint: {
-      'circle-color': '#dc2626',
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 18, 6],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 18, 2],
+      'circle-color': dark() ? '#f0505a' : '#cc1f2f',
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 16.4, 2, 18, 5.5],
+      'circle-stroke-color': dark() ? '#16191c' : '#ffffff',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 16.4, 0.8, 18, 1.8],
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 16.4, 0, 16.8, 1],
+      'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 16.4, 0, 16.8, 1],
     },
   });
 }
@@ -154,7 +168,7 @@ function addPoiLayer(map: maplibregl.Map) {
     type: 'symbol',
     source: 'openmaptiles',
     'source-layer': 'poi',
-    minzoom: 14,
+    minzoom: 16.2,
     filter: [
       'all',
       ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false],
@@ -163,9 +177,9 @@ function addPoiLayer(map: maplibregl.Map) {
     ],
     layout: {
       'icon-image': ['coalesce', ['image', ['concat', 'poi-', ['get', 'class']]], ['image', 'poi-generic']],
-      'icon-size': 0.9,
+      'icon-size': 0.78,
       'text-field': ['get', 'name'],
-      'text-font': ['Noto Sans Bold'],
+      'text-font': ['Noto Sans Regular'],
       'text-size': 11,
       'text-anchor': 'top',
       'text-offset': [0, 0.7],
@@ -174,23 +188,25 @@ function addPoiLayer(map: maplibregl.Map) {
       'symbol-sort-key': ['to-number', ['coalesce', ['get', 'rank'], 100]],
     },
     paint: {
-      'text-color': dark() ? '#e5e7eb' : '#111827',
-      'text-halo-color': dark() ? '#000000' : '#ffffff',
+      'text-color': dark() ? '#c9ced3' : '#3a4148',
+      'text-halo-color': dark() ? '#16191c' : '#ffffff',
       'text-halo-width': 1.4,
+      'icon-opacity': ['interpolate', ['linear'], ['zoom'], 16.2, 0, 16.6, 1],
+      'text-opacity': ['interpolate', ['linear'], ['zoom'], 16.2, 0, 16.6, 1],
     },
   });
 }
 
-const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, placing, onCarMoved, onMe }, ref) {
+const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, placing, onCarMoved, onMe, insets }, ref) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const geolocate = useRef<maplibregl.GeolocateControl | null>(null);
   const homeMarker = useRef<maplibregl.Marker | null>(null);
   const carMarker = useRef<maplibregl.Marker | null>(null);
   const me = useRef<LatLng | null>(null);
-  const latest = useRef({ home, car, onCarMoved, onMe });
+  const latest = useRef({ home, car, onCarMoved, onMe, insets });
   useEffect(() => {
-    latest.current = { home, car, onCarMoved, onMe };
+    latest.current = { home, car, onCarMoved, onMe, insets };
   });
 
   const lineData = (): GeoJSON.Feature | GeoJSON.FeatureCollection => {
@@ -202,10 +218,10 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     const map = mapRef.current;
     if (!map) return;
     const pts = [latest.current.home, latest.current.car, me.current].filter((p): p is LatLng => !!p);
-    if (pts.length === 1) return void map.easeTo({ center: ll(pts[0]!), zoom: 16, padding: PADDING });
+    if (pts.length === 1) return void map.easeTo({ center: ll(pts[0]!), zoom: 16, padding: latest.current.insets?.() ?? PADDING });
     const b = new maplibregl.LngLatBounds();
     for (const p of pts) b.extend(ll(p));
-    map.fitBounds(b, { padding: PADDING, maxZoom: 17, duration: 600 });
+    map.fitBounds(b, { padding: latest.current.insets?.() ?? PADDING, maxZoom: 17, duration: 600 });
   };
 
   useImperativeHandle(ref, () => ({
@@ -222,7 +238,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     flyTo: (p, zoom = 18) => mapRef.current?.easeTo({ center: ll(p), zoom: Math.max(zoom, mapRef.current.getZoom()) }),
     locate: () => {
       const map = mapRef.current;
-      if (me.current && map) return void map.easeTo({ center: ll(me.current), zoom: Math.max(17, map.getZoom()), padding: PADDING });
+      if (me.current && map) return void map.easeTo({ center: ll(me.current), zoom: Math.max(17, map.getZoom()), padding: latest.current.insets?.() ?? PADDING });
       try {
         geolocate.current?.trigger();
       } catch {
@@ -250,8 +266,11 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     geolocate.current = geo;
     map.addControl(geo, 'top-right');
     geo.on('geolocate', (e: GeolocationPosition) => {
+      const first = !me.current;
       me.current = { lat: e.coords.latitude, lng: e.coords.longitude };
       latest.current.onMe(me.current);
+      // The control centers on you; on the first fix show you, the car and home together instead.
+      if (first && latest.current.car) frame();
     });
     map.on('load', () => {
       map.addSource('route', { type: 'geojson', data: lineData() });
@@ -260,7 +279,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
         type: 'line',
         source: 'route',
         layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#16a34a', 'line-width': 5, 'line-opacity': 0.9, 'line-dasharray': [0.4, 2] },
+        paint: { 'line-color': LINE(), 'line-width': 4, 'line-opacity': 0.85, 'line-dasharray': [0.1, 2] },
       });
       try {
         if (look === 'satellite') addSatellite(map);
@@ -290,7 +309,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     const map = mapRef.current;
     if (!map) return;
     homeMarker.current?.remove();
-    homeMarker.current = new maplibregl.Marker({ element: pin('map-pin-home', '🏠') }).setLngLat(ll(home)).addTo(map);
+    homeMarker.current = new maplibregl.Marker({ element: pin('home-pin', HOME_SVG) }).setLngLat(ll(home)).addTo(map);
     (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(lineData());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lineData reads `latest`.
   }, [home.lat, home.lng]);
@@ -302,8 +321,12 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     carMarker.current?.remove();
     carMarker.current = null;
     if (car && !placing) {
-      const marker = new maplibregl.Marker({ element: pin('map-pin-car', '🚗'), draggable: true }).setLngLat(ll(car)).addTo(map);
+      // Anchored at the pointer's tip: the exact spot is under it, not under the plate.
+      const marker = new maplibregl.Marker({ element: pin('car-pin is-dropping', carPinHtml()), anchor: 'bottom', draggable: true }).setLngLat(ll(car)).addTo(map);
+      marker.getElement().setAttribute('aria-label', 'Your car. Drag to move it.');
+      marker.on('dragstart', () => marker.getElement().classList.add('is-lifted'));
       marker.on('dragend', () => {
+        marker.getElement().classList.remove('is-lifted');
         const p = marker.getLngLat();
         latest.current.onCarMoved({ lat: p.lat, lng: p.lng });
       });

@@ -85,6 +85,11 @@ export function hydrantText(h: { meters: number; tone: 'soon' | 'late' }): strin
   return `${h.tone === 'late' ? `Fire hydrant right by your car (~${d}).` : `Fire hydrant ~${d} from your car.`} Keep 5+ ft clear.`;
 }
 
+/** Minutes on foot: street-grid detour (~1.25x the straight line) at ~80 m a minute. */
+export function walkMinutes(m: number): number {
+  return Math.max(1, Math.round((m * 1.25) / 80));
+}
+
 export const walkUrl = (p: LatLng) => `https://maps.apple.com/?daddr=${p.lat},${p.lng}&dirflg=w`;
 
 const toLatLon = (p: LatLng) => ({ lat: p.lat, lon: p.lng });
@@ -134,6 +139,20 @@ export function whenText(ms: number, nowMs: number): string {
   if (day === nyDay.format(new Date(nowMs))) return `Today ${timeOnly.format(ms).replace(':00', '')}`;
   if (day === nyDay.format(new Date(nowMs + 86_400_000))) return `Tomorrow ${timeOnly.format(ms).replace(':00', '')}`;
   return weekdayTime.format(ms).replace(':00', '');
+}
+
+/** "in 25 min", "in 3 h 10 min", "in 14 h", "in 1 day 2 h", "in 4 days" (null once it has passed). */
+export function untilText(ms: number, nowMs: number): string | null {
+  const min = Math.ceil((ms - nowMs) / 60_000);
+  if (min <= 0) return null;
+  if (min < 60) return `in ${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h < 10) return m ? `in ${h} h ${m} min` : `in ${h} h`;
+  if (h < 24) return `in ${h} h`;
+  const d = Math.floor(h / 24);
+  const rh = h % 24;
+  return `in ${d} ${d === 1 ? 'day' : 'days'}${d < 3 && rh ? ` ${rh} h` : ''}`;
 }
 
 /** The move-by line and how urgent it is. */
