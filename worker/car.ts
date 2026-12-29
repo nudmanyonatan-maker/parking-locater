@@ -105,7 +105,8 @@ export function reminderMessage(key: string, spot: CarSpot, now: number): PushMe
     title: 'Move your car 🚗',
     body: `Street cleaning at ${nyTime(spot.moveBy ?? now)}${street} (in ${mins} min).${note}`,
     path: carPath(key),
-    tag: 'car-move',
+    // Per car, so a phone with two cars' alerts shows both. Part of the key only: push services can read it.
+    tag: `car-move-${key.slice(0, 6)}`,
     ttl: 3600,
   };
 }

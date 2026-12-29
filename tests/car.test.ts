@@ -40,6 +40,13 @@ describe('shouldFireReminder', () => {
     expect(msg).toMatchObject({ title: 'Move your car 🚗', path: `/c/${MINE.key}/`, ttl: 3600 });
     expect(msg.body).toBe('Street cleaning at 11:30 AM on W 188th St (in 58 min). 📝 Hydrants');
   });
+  it("tags each car's alert apart, so one never replaces the other's, without giving away the key", () => {
+    const [mine, his] = [MINE, HIS].map((car) => reminderMessage(car.key, { ...base, moveBy: MIN }, 0).tag!);
+    expect(mine).not.toBe(his);
+    // Sent to the push service unencrypted, as the Topic header (at most 32 of these characters).
+    expect(mine).toMatch(/^[A-Za-z0-9_-]{1,32}$/);
+    expect(mine).not.toContain(MINE.key);
+  });
 });
 
 describe('runReminderCheck', () => {
@@ -85,7 +92,7 @@ describe('runReminderCheck', () => {
     expect(JSON.parse(kv.data.get(ALERTS)!).subs).toEqual([]);
     await addAlertSub(env, MINE.key, { endpoint: 'https://web.push.apple.com/phone', p256dh: 'a', auth: 'b' }, 'https://app.test');
     expect(await runReminderCheck(env, MINE, now)).toBe('sent');
-    expect(send).toHaveBeenLastCalledWith(env, expect.objectContaining({ endpoint: 'https://web.push.apple.com/phone' }), expect.objectContaining({ tag: 'car-move' }), 'https://app.test');
+    expect(send).toHaveBeenLastCalledWith(env, expect.objectContaining({ endpoint: 'https://web.push.apple.com/phone' }), expect.objectContaining({ title: 'Move your car 🚗' }), 'https://app.test');
     expect(JSON.parse(kv.data.get(SPOT)!).reminderSent).toBe(true);
     send.mockRestore();
   });
