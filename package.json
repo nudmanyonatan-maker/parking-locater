@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Where's my car: a map of where it's parked, street-cleaning move-by times and a reminder, near 403 Audubon Ave.",
+  "description": "Where's my car: a map of where it's parked, street-cleaning move-by times and a reminder, in Washington Heights.",
   "scripts": {
     "dev": "vite",
     "build": "npm run typegen && tsc -b && vite build",
@@ -17,7 +17,8 @@
     "logs": "wrangler tail",
     "vapid": "node scripts/generate-vapid-keys.mjs",
     "typegen": "wrangler types",
-    "kv:ensure": "node scripts/ensure-kv.mjs"
+    "kv:ensure": "node scripts/ensure-kv.mjs",
+    "add-car": "node scripts/add-car.mjs"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

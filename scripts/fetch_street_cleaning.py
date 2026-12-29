@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Street-cleaning (alternate side parking) signs near home, from NYC DOT's
+"""Street-cleaning (alternate side parking) signs in Washington Heights, from NYC DOT's
 "Parking Regulation Locations and Signs" open data (nfid-uabd).
 
 Groups the broom-symbol signs into block faces (street, cross streets, side)
@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 from pyproj import Transformer
 
 OUT = sys.argv[1]
-LAT, LON = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (40.851304, -73.930153)  # 403 Audubon Ave
-RADIUS_FT = float(sys.argv[4]) if len(sys.argv) > 4 else 2200.0
+LAT, LON = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (40.85, -73.934)  # middle of the neighbourhood (public repo: never someone's home)
+RADIUS_FT = float(sys.argv[4]) if len(sys.argv) > 4 else 6000.0
 
 to_sp = Transformer.from_crs("EPSG:4326", "EPSG:2263", always_xy=True)  # NY Long Island State Plane (ft)
 to_ll = Transformer.from_crs("EPSG:2263", "EPSG:4326", always_xy=True)
@@ -65,7 +65,7 @@ for r in rows:
 out = {
     "source": "NYC DOT Parking Regulation Locations and Signs (data.cityofnewyork.us, nfid-uabd), broom-symbol signs",
     "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "home": {"lat": LAT, "lon": LON, "radiusFt": RADIUS_FT},
+    "area": {"lat": LAT, "lon": LON, "radiusFt": RADIUS_FT},
     "faces": sorted(faces.values(), key=lambda f: f["id"]),
 }
 import os

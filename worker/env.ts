@@ -2,9 +2,9 @@
 
 export interface Env {
   ASSETS?: Fetcher;
-  /** "Where's my car": the current parking spot and the phones signed up for the reminder. */
+  /** The cars: each one's parking spot, home and phones signed up for the reminder (worker/car.ts). */
   PARKING_KV: KVNamespace;
-  /** Secret. Discord webhook for the move-by reminder (optional; phones get it as a notification). */
+  /** Secret. Discord webhook for the reminder of cars marked `discord` (optional; phones get it as a notification). */
   DISCORD_WEBHOOK_URL?: string;
   /** Secrets for Web Push (base64url). */
   VAPID_PUBLIC_KEY?: string;
@@ -17,7 +17,7 @@ export interface Env {
 /** Problems that make a feature unavailable, reported by /api/health. */
 export function configProblems(env: Env): Record<'kv' | 'push' | 'discord', string | null> {
   return {
-    kv: env.PARKING_KV ? null : 'KV binding "PARKING_KV" is missing; the car spot cannot be saved',
+    kv: env.PARKING_KV ? null : 'KV binding "PARKING_KV" is missing; no car can be opened or saved',
     push:
       env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT
         ? null

@@ -1,7 +1,7 @@
 name: Hydrant data
 
-# Refreshes src/data/hydrants.json from NYC DEP's hydrant open data (within
-# ~1 km of home). Runs monthly or by hand; commits only on change.
+# Refreshes src/data/hydrants.json from NYC DEP's hydrant open data (Washington
+# Heights, the same area as the street-cleaning signs). Runs monthly or by hand; commits only on change.
 
 on:
   schedule:

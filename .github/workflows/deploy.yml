@@ -112,7 +112,8 @@ jobs:
           done
           python3 -c "import json;d=json.load(open('health.json'));print('health:',d['ok'],{k:v['ok'] for k,v in d['checks'].items()})"
           curl -fsS "$DEPLOY_URL/" | grep -q '<div id="root">' && echo "app page: ok"
-          curl -fsS "$DEPLOY_URL/api/spot" > /dev/null && echo "car spot API: ok"
+          # Without a private link there must be no car to see.
+          [ "$(curl -sS -o /dev/null -w '%{http_code}' "$DEPLOY_URL/api/car")" = 404 ] && echo "car API is closed without a link: ok"
 
       - name: Summary
         if: always()

@@ -1,8 +1,8 @@
 {
   "name": "Parking Locator",
   "short_name": "Parking",
-  "description": "Where your car is parked near 403 Audubon, and when to move it",
-  "start_url": "/",
+  "description": "Where your car is parked, and when to move it",
+  "start_url": "./",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

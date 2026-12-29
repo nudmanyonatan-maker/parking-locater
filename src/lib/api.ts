@@ -1,7 +1,8 @@
 // Typed client for the Worker API (same origin, under /api). Every call has a
 // timeout and turns failures into ApiError with a message that is safe to show.
 
-import type { ApiError as ApiErrorBody, CarSpot, PushConfigResponse } from '../../shared/types';
+import { CAR_KEY_HEADER } from '../../shared/carLink';
+import type { ApiError as ApiErrorBody, CarSpot, CarState, LatLng, PushConfigResponse } from '../../shared/types';
 
 export class ApiError extends Error {
   /** HTTP status, or 0 for network failures and timeouts. */
@@ -33,6 +34,7 @@ export function toApiError(err: unknown): ApiError {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -62,7 +64,7 @@ function timeoutSignal(outer: AbortSignal | undefined, ms: number) {
 
 async function send(path: string, opts: RequestOptions, accept: string): Promise<Response> {
   const { method = 'GET', body, signal, timeoutMs = 15_000 } = opts;
-  const headers: Record<string, string> = { Accept: accept };
+  const headers: Record<string, string> = { ...opts.headers, Accept: accept };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   const t = timeoutSignal(signal, timeoutMs);
@@ -115,15 +117,21 @@ async function json<T>(path: string, opts: RequestOptions = {}): Promise<T> {
 
 export const getPushConfig = (signal?: AbortSignal) => json<PushConfigResponse>('/push/config', { signal });
 
-// ---- Where's my car -------------------------------------------------------
+// ---- One car, by the key in its private link -------------------------------
 
-export const getSpot = (signal?: AbortSignal) => json<CarSpot | null>('/spot', { signal });
+export type SpotInput = Pick<CarSpot, 'lat' | 'lng' | 'note' | 'moveBy'> & { faceId?: string | null };
 
-export const saveSpot = (spot: Pick<CarSpot, 'lat' | 'lng' | 'note' | 'moveBy'> & { faceId?: string | null }) =>
-  json<CarSpot>('/spot', { method: 'PUT', body: spot });
+export function carApi(key: string) {
+  const call = <T>(path: string, opts: RequestOptions = {}) => json<T>(`/car${path}`, { ...opts, headers: { [CAR_KEY_HEADER]: key } });
+  return {
+    key,
+    load: (signal?: AbortSignal) => call<CarState>('', { signal }),
+    saveHome: ({ lat, lng }: LatLng) => call<LatLng>('/home', { method: 'PUT', body: { lat, lng } }),
+    saveSpot: (spot: SpotInput) => call<CarSpot>('/spot', { method: 'PUT', body: spot }),
+    clearSpot: () => call<{ ok: boolean }>('/spot', { method: 'DELETE' }),
+    alertsOn: (sub: PushSubscriptionJSON) => call<{ ok: boolean }>('/alerts', { method: 'POST', body: sub }),
+    alertsOff: (endpoint: string) => call<{ ok: boolean }>('/alerts', { method: 'DELETE', body: { endpoint } }),
+  };
+}
 
-export const clearSpot = () => json<{ ok: boolean }>('/spot', { method: 'DELETE' });
-
-export const carAlertsOn = (sub: PushSubscriptionJSON) => json<{ ok: boolean }>('/spot/alerts', { method: 'POST', body: sub });
-
-export const carAlertsOff = (endpoint: string) => json<{ ok: boolean }>('/spot/alerts', { method: 'DELETE', body: { endpoint } });
+export type CarApi = ReturnType<typeof carApi>;

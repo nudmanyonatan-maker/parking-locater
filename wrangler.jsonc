@@ -1,4 +1,4 @@
-// Cloudflare Worker config: React SPA (static assets) + API Worker + KV (car spot)
+// Cloudflare Worker config: React SPA (static assets) + API Worker + KV (the cars)
 // + a cron for the move-by reminder. The name keeps the existing parking-locator
 // URL, KV data and push keys.
 {
@@ -10,8 +10,8 @@
   "compatibility_date": "2026-10-01",
   "assets": {
     "not_found_handling": "single-page-application",
-    // API routes always hit the Worker; everything else is the SPA.
-    "run_worker_first": ["/api/*"],
+    // The API and the cars' own pages (worker/pages.ts) hit the Worker; everything else is the SPA.
+    "run_worker_first": ["/api/*", "/c/*"],
     "binding": "ASSETS"
   },
   "kv_namespaces": [{ "binding": "PARKING_KV", "id": "ff6910e086db4264a7c8a85f00fa93f6" }],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fire hydrants near home, from NYC DEP's citywide hydrants open data.
+"""Fire hydrants in Washington Heights, from NYC DEP's citywide hydrants open data.
 
 Writes their positions to hydrants.json as [[lat, lon], ...]; the app marks
 them on the map and warns when the car is parked next to one.
@@ -10,8 +10,8 @@ import json, sys, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 OUT = sys.argv[1]
-LAT, LON = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (40.851304, -73.930153)  # 403 Audubon Ave
-RADIUS_M = float(sys.argv[4]) if len(sys.argv) > 4 else 1000.0
+LAT, LON = (float(sys.argv[2]), float(sys.argv[3])) if len(sys.argv) > 3 else (40.85, -73.934)  # middle of the neighbourhood (public repo: never someone's home)
+RADIUS_M = float(sys.argv[4]) if len(sys.argv) > 4 else 1850.0
 DOMAIN = "https://data.cityofnewyork.us"
 KNOWN_IDS = ["5bgh-vtsn"]  # "NYCDEP Citywide Hydrants"
 
@@ -66,7 +66,7 @@ if len(points) < 50:
 meta = {
     "source": f"NYC DEP hydrants ({DOMAIN}/d/{ds})",
     "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    "home": [LAT, LON],
+    "area": [LAT, LON],
 }
 with open(OUT, "w") as f:
     f.write("{\n")

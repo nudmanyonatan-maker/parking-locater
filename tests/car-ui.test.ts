@@ -11,13 +11,14 @@ import {
   longestFree,
   moveByFor,
   moveByStatus,
+  noMoveByText,
   untilText,
   walkMinutes,
   walkUrl,
   whenText,
 } from '../src/lib/car';
 
-const HOME = { lat: 40.851304, lng: -73.930153 }; // 403 Audubon Ave
+const CORNER = { lat: 40.844505, lng: -73.940865 }; // on Fort Washington Ave, between W 171st and W 172nd
 const wed10 = Date.parse('2026-10-07T14:00:00Z'); // Wed 10:00 AM in New York
 
 describe('car helpers', () => {
@@ -56,17 +57,17 @@ describe('car helpers', () => {
 
 describe('street cleaning for the car', () => {
   it('finds the block, its schedule and the move-by time', () => {
-    const c = cleaningAt(HOME, wed10)!;
-    expect(c.label).toMatch(/^Audubon Ave, (east|west) side \(185th–186th\)$/);
+    const c = cleaningAt(CORNER, wed10)!;
+    expect(c.label).toMatch(/^Fort Washington Ave, (east|west) side \(171st–172nd\)$/);
     expect(c.schedule).toMatch(/^(Thu|Fri) 11:30 AM–1 PM$/);
     expect(c.others).toHaveLength(1);
-    const { moveBy, faceId } = moveByFor(HOME, wed10);
+    const { moveBy, faceId } = moveByFor(CORNER, wed10);
     expect(faceId).toBe(c.face.id);
     expect(moveBy).toBe(c.next!.start);
   });
   it('switches sides when asked', () => {
-    const c = cleaningAt(HOME, wed10)!;
-    const other = cleaningAt(HOME, wed10, c.others[0]!.id)!;
+    const c = cleaningAt(CORNER, wed10)!;
+    const other = cleaningAt(CORNER, wed10, c.others[0]!.id)!;
     expect(other.face.id).toBe(c.others[0]!.id);
     expect(other.schedule).not.toBe(c.schedule);
   });
@@ -74,10 +75,16 @@ describe('street cleaning for the car', () => {
     expect(cleaningAt({ lat: 40.78, lng: -73.97 }, wed10)).toBeNull();
     expect(moveByFor({ lat: 40.78, lng: -73.97 }, wed10)).toEqual({ moveBy: null, faceId: null });
   });
-  it('lists the sides around home and the one free the longest', () => {
-    const rows = cleaningNear(HOME, wed10);
+  it('never says there is no street cleaning when it just does not know', () => {
+    expect(noMoveByText(null)).toEqual({ main: 'Check the signs', sub: 'No street-cleaning info for this spot' });
+    const c = cleaningAt(CORNER, wed10)!;
+    expect(noMoveByText({ ...c, schedule: null, next: null })).toEqual({ main: 'Check the signs', sub: "Can't read this block's cleaning times" });
+    expect(noMoveByText(c).sub).toMatch(/^Cleaning here: (Thu|Fri) 11:30 AM–1 PM$/);
+  });
+  it('lists the sides around a place and the one free the longest', () => {
+    const rows = cleaningNear(CORNER, wed10);
     expect(rows.length).toBeGreaterThanOrEqual(2);
-    expect(rows.some((r) => r.label.startsWith('Audubon Ave'))).toBe(true);
+    expect(rows.some((r) => r.label.startsWith('Fort Washington Ave'))).toBe(true);
     const best = longestFree(rows)!;
     for (const r of rows) if (r.next && !r.next.active) expect(best.next!.start).toBeGreaterThanOrEqual(r.next.start);
   });
@@ -85,9 +92,9 @@ describe('street cleaning for the car', () => {
 
 describe('fire hydrants by the car', () => {
   const h = hydrants[0]!;
-  it('has the hydrants around home', () => {
+  it('has the hydrants around the area', () => {
     expect(hydrants.length).toBeGreaterThan(300);
-    expect(hydrants.filter((p) => haversineMeters(p, { lat: 40.851304, lng: -73.930153 }) < 150).length).toBeGreaterThan(3);
+    expect(hydrants.filter((p) => haversineMeters(p, CORNER) < 150).length).toBeGreaterThan(3);
   });
   it('warns when parked next to one and says how close', () => {
     expect(hydrantNear(h)).toMatchObject({ at: h, meters: 0, tone: 'late' });

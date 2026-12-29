@@ -37,6 +37,11 @@ export const pushSubscriptionBody = z.object({
 
 export const pushUnsubscribeBody = z.object({ endpoint: httpsEndpoint });
 
+export const homeBody = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
 export const spotBody = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),

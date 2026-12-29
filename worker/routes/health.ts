@@ -1,8 +1,9 @@
-// GET /api/health: can the car spot be stored, and can the reminder go out.
+// GET /api/health: can the car spots be stored, and can the reminder go out.
 // Discord is an optional extra, so it never makes the app unhealthy.
 
 import { Hono } from 'hono';
 import type { HealthResponse } from '../../shared/types';
+import { CARS_KEY } from '../car';
 import { configProblems } from '../env';
 import { errorMessage, type AppEnv } from '../http';
 
@@ -13,7 +14,7 @@ healthRoutes.get('/health', async (c) => {
   let kvOk = false;
   try {
     if (!c.env.PARKING_KV) throw new Error(configProblems(c.env).kv ?? 'KV missing');
-    await c.env.PARKING_KV.get('spot');
+    await c.env.PARKING_KV.get(CARS_KEY);
     kvOk = true;
     checks.kv = { ok: true };
   } catch (e) {

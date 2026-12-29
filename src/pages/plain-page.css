@@ -1,0 +1,43 @@
+/* One sign plate in the middle of the page. */
+
+.plain-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+}
+
+.plain-plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 380px;
+  padding: 32px 28px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--plate-shadow);
+  text-align: center;
+}
+
+.plain-plate::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid var(--green);
+  border-radius: 11px;
+  pointer-events: none;
+}
+
+.plain-plate h1 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.plain-plate p {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--label-2);
+}

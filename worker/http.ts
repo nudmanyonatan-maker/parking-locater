@@ -36,7 +36,7 @@ export function apiError(c: AppContext, status: ContentfulStatusCode, code: stri
 }
 
 /** Parse the request body as JSON, rejecting oversized or malformed bodies. */
-export async function readJson(c: AppContext): Promise<unknown> {
+export async function readJson(c: Pick<AppContext, 'req'>): Promise<unknown> {
   const declared = Number(c.req.header('Content-Length') ?? 0);
   if (declared > MAX_BODY_BYTES) throw new HttpError(413, 'payload_too_large', `Request body must be under ${MAX_BODY_BYTES} bytes`);
   const text = await c.req.text();

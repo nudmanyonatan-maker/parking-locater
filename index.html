@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Where your car is parked near 403 Audubon Ave, and when to move it" />
+    <meta name="description" content="Where your car is parked, and when to move it" />
+    <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#e7eaed" media="(prefers-color-scheme: light)" />
@@ -12,7 +13,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Parking" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Relative on purpose: at a car's private link this makes the installed app open that link (worker/pages.ts). -->
+    <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Parking Locator</title>

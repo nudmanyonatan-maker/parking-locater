@@ -312,6 +312,13 @@
   bottom: 0;
 }
 
+/* The home pin marks its own centre. */
+.crosshair .home-pin {
+  position: absolute;
+  left: -17px;
+  top: -17px;
+}
+
 .crosshair-dot {
   position: absolute;
   left: -5px;

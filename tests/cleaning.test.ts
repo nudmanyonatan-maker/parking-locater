@@ -14,7 +14,7 @@ import {
 import data from '../src/data/street-cleaning.json';
 
 const streetCleaning = data as unknown as CleaningData;
-const HOME = { lat: 40.851304, lon: -73.930153 }; // 403 Audubon Ave
+const CORNER = { lat: 40.844505, lon: -73.940865 }; // on Fort Washington Ave, between W 171st and W 172nd
 
 describe('parseCleaningRule', () => {
   it('reads one day, several days, and "except Sunday"', () => {
@@ -28,7 +28,7 @@ describe('parseCleaningRule', () => {
     expect(parseCleaningRule('NO PARKING (SANITATION BROOM SYMBOL) MIDNIGHT-3AM')).toEqual({ days: [0, 1, 2, 3, 4, 5, 6], start: 0, end: 180 });
     expect(parseCleaningRule('NO PARKING ANYTIME')).toBeNull();
   });
-  it('understands every rule near home', () => {
+  it('understands every rule in the area', () => {
     const rules = [...new Set(streetCleaning.faces.flatMap((f) => f.rules))];
     expect(rules.length).toBeGreaterThan(5);
     for (const r of rules) expect(parseCleaningRule(r), r).not.toBeNull();
@@ -65,17 +65,17 @@ describe('nextCleaning (New York time)', () => {
   });
 });
 
-describe('block faces near home', () => {
-  it('finds the home block on Audubon Ave and its other side', () => {
-    const match = findBlock(streetCleaning, HOME)!;
-    expect(match.face.street).toBe('AUDUBON AVENUE');
-    expect([match.face.from, match.face.to]).toEqual(['WEST 185 STREET', 'WEST 186 STREET']);
+describe('block faces', () => {
+  it('finds the block and its other side', () => {
+    const match = findBlock(streetCleaning, CORNER)!;
+    expect(match.face.street).toBe('FORT WASHINGTON AVENUE');
+    expect([match.face.from, match.face.to]).toEqual(['WEST 171 STREET', 'WEST 172 STREET']);
     expect(match.others.map((f) => f.side)).toEqual([match.face.side === 'E' ? 'W' : 'E']);
-    expect(faceLabel(match.face)).toMatch(/^Audubon Ave, (east|west) side \(185th–186th\)$/);
+    expect(faceLabel(match.face)).toMatch(/^Fort Washington Ave, (east|west) side \(171st–172nd\)$/);
   });
   it('uses the nearest sign rule and gives up far from any sign', () => {
-    const match = findBlock(streetCleaning, HOME)!;
-    expect(windowNear(match.face, HOME)).toEqual(faceWindows(match.face)[0]);
+    const match = findBlock(streetCleaning, CORNER)!;
+    expect(windowNear(match.face, CORNER)).toEqual(faceWindows(match.face)[0]);
     expect(findBlock(streetCleaning, { lat: 40.78, lon: -73.97 })).toBeNull();
   });
   it('prettifies street names', () => {

@@ -1,5 +1,5 @@
-// MapLibre map for "My car": home (house pin), the car (a green street-sign
-// pin, draggable), a dashed line between them, your live location, and, once
+// MapLibre map for "My car": home (house pin, tap to move), the car (a green
+// street-sign pin, draggable), a dashed line between them, your live location, and, once
 // zoomed in to street level, fire hydrants (red dots) and emoji place labels.
 // Loaded lazily (MapLibre is big); imperative bits are exposed via a ref.
 
@@ -7,13 +7,13 @@ import type { Feature, FeatureCollection } from 'geojson';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { hydrants, type LatLng } from '../lib/car';
+import { AREA_CENTER, hydrants, type LatLng } from '../lib/car';
 import { carPinHtml, HOME_SVG } from './Glyphs';
 import './car-map.css';
 
 export interface CarMapHandle {
   center(): LatLng | null;
-  /** Fit home, car and you (or just home). */
+  /** Fit home, car and you (whichever there are). */
   frame(): void;
   flyTo(p: LatLng, zoom?: number): void;
   locate(): void;
@@ -27,11 +27,12 @@ export interface Insets {
 }
 
 interface Props {
-  home: LatLng;
+  home: LatLng | null;
   car: LatLng | null;
-  /** Hide the car pin while placing it with the crosshair. */
-  placing: boolean;
+  /** What is being placed with the crosshair; its pin is hidden meanwhile. */
+  placing: 'car' | 'home' | null;
   onCarMoved(p: LatLng): void;
+  onHomeTap(): void;
   onMe(p: LatLng): void;
   /** Map area hidden under the floating cards, so framed pins stay clear of them. */
   insets?: () => Insets;
@@ -243,28 +244,28 @@ function addPoiLayer(map: maplibregl.Map) {
   });
 }
 
-const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, placing, onCarMoved, onMe, insets }, ref) {
+const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, placing, onCarMoved, onHomeTap, onMe, insets }, ref) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const geolocate = useRef<maplibregl.GeolocateControl | null>(null);
   const homeMarker = useRef<maplibregl.Marker | null>(null);
   const carMarker = useRef<maplibregl.Marker | null>(null);
   const me = useRef<LatLng | null>(null);
-  const latest = useRef({ home, car, onCarMoved, onMe, insets });
+  const latest = useRef({ home, car, onCarMoved, onHomeTap, onMe, insets });
   useEffect(() => {
-    latest.current = { home, car, onCarMoved, onMe, insets };
+    latest.current = { home, car, onCarMoved, onHomeTap, onMe, insets };
   });
 
   const lineData = (): Feature | FeatureCollection => {
     const { home: h, car: c } = latest.current;
-    return c ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [ll(h), ll(c)] } } : { type: 'FeatureCollection', features: [] };
+    return h && c ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [ll(h), ll(c)] } } : { type: 'FeatureCollection', features: [] };
   };
 
   const frame = () => {
     const map = mapRef.current;
     if (!map) return;
     const pts = [latest.current.home, latest.current.car, me.current].filter((p): p is LatLng => !!p);
-    if (pts.length === 1) return void map.easeTo({ center: ll(pts[0]!), zoom: 16, padding: latest.current.insets?.() ?? PADDING });
+    if (pts.length < 2) return void map.easeTo({ center: ll(pts[0] ?? AREA_CENTER), zoom: 16, padding: latest.current.insets?.() ?? PADDING });
     const b = new maplibregl.LngLatBounds();
     for (const p of pts) b.extend(ll(p));
     map.fitBounds(b, { padding: latest.current.insets?.() ?? PADDING, maxZoom: 17, duration: 600 });
@@ -296,7 +297,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
   // Create the map once.
   useEffect(() => {
     if (!container.current) return;
-    const start = latest.current.car ?? latest.current.home;
+    const start = latest.current.car ?? latest.current.home ?? AREA_CENTER;
     const look = mapLook();
     const map = new maplibregl.Map({
       container: container.current,
@@ -356,10 +357,29 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     const map = mapRef.current;
     if (!map) return;
     homeMarker.current?.remove();
-    homeMarker.current = new maplibregl.Marker({ element: pin('home-pin', HOME_SVG) }).setLngLat(ll(home)).addTo(map);
+    homeMarker.current = null;
+    if (home && placing !== 'home') {
+      const el = pin('home-pin', HOME_SVG);
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', 'Home. Tap to move it.');
+      // The pin moves with the map, so panning from it also ends in a click: only count real taps.
+      let down: [number, number] | null = null;
+      el.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
+      el.addEventListener('click', (e) => {
+        if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8) latest.current.onHomeTap();
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          latest.current.onHomeTap();
+        }
+      });
+      homeMarker.current = new maplibregl.Marker({ element: el }).setLngLat(ll(home)).addTo(map);
+    }
     (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(lineData());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lineData reads `latest`.
-  }, [home.lat, home.lng]);
+  }, [home?.lat, home?.lng, placing]);
 
   // Car pin (draggable) and the line.
   useEffect(() => {
@@ -367,7 +387,7 @@ const CarMap = forwardRef<CarMapHandle, Props>(function CarMap({ home, car, plac
     if (!map) return;
     carMarker.current?.remove();
     carMarker.current = null;
-    if (car && !placing) {
+    if (car && placing !== 'car') {
       // Anchored at the pointer's tip: the exact spot is under it, not under the plate.
       const marker = new maplibregl.Marker({ element: pin('car-pin is-dropping', carPinHtml()), anchor: 'bottom', draggable: true }).setLngLat(ll(car)).addTo(map);
       marker.getElement().setAttribute('aria-label', 'Your car. Drag to move it.');

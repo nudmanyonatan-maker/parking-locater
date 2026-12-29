@@ -23,6 +23,8 @@ export interface CleaningFace {
 export interface CleaningData {
   source: string;
   generatedAt: string;
+  /** The circle the signs were fetched for. */
+  area: { lat: number; lon: number; radiusFt: number };
   faces: CleaningFace[];
 }
 

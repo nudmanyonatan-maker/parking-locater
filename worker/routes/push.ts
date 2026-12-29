@@ -1,5 +1,5 @@
 // GET /api/push/config  {enabled, publicKey}: whether the phone can sign up
-// for the move-by reminder (POST /api/spot/alerts does the signing up).
+// for the move-by reminder (POST /api/car/alerts does the signing up).
 
 import { Hono } from 'hono';
 import type { PushConfigResponse } from '../../shared/types';

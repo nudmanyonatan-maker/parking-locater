@@ -3,28 +3,29 @@
 //   parking sign whose inset rule turns amber, then red, as the time nears.
 //   With no car saved it suggests the side near home that stays clean longest.
 //   The bell asks for a phone alert an hour before.
+//   The first time a link is opened it asks where home is.
 //   Bottom, the car card: how far the car is, hydrant and cleaning notes,
 //   and "Walk to car".
 
-import { Bell, BellOff, BellRing, BrushCleaning, Check, Crosshair, Footprints, LocateFixed, MapPin, Maximize2, StickyNote } from 'lucide-react';
+import { Bell, BellOff, BellRing, BrushCleaning, Check, Crosshair, Footprints, House, LocateFixed, MapPin, Maximize2, RotateCw, StickyNote } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { prettyStreet, sideWord } from '../../shared/cleaning';
 import type { CarMapHandle, Insets } from '../components/CarMap';
-import { CarPin, CleaningGlyph, HydrantGlyph, ParkGlyph } from '../components/Glyphs';
-import type { SpotState } from '../hooks/useSpot';
-import { toApiError } from '../lib/api';
+import { CarPin, CleaningGlyph, HomePin, HydrantGlyph, ParkGlyph } from '../components/Glyphs';
+import type { Car } from '../hooks/useCar';
+import { carApi, toApiError } from '../lib/api';
 import {
   cleaningAt,
   cleaningNear,
   formatAge,
   formatDistance,
-  getHome,
   haversineMeters,
   hydrantNear,
   hydrantText,
   longestFree,
   moveByFor,
   moveByStatus,
+  noMoveByText,
   untilText,
   walkMinutes,
   walkUrl,
@@ -36,7 +37,8 @@ import { toast } from '../lib/toast';
 import './map-page.css';
 import './map-screen.css';
 
-const CarMap = lazy(() => import('../components/CarMap'));
+const loadCarMap = () => import('../components/CarMap');
+const CarMap = lazy(loadCarMap);
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -63,7 +65,7 @@ type SignTone = 'go' | 'soon' | 'late' | 'off';
 const TONE: Record<'ok' | 'soon' | 'late', SignTone> = { ok: 'go', soon: 'soon', late: 'late' };
 
 interface Sign {
-  glyph: 'cleaning' | 'park' | 'none';
+  glyph: 'cleaning' | 'park' | 'home' | 'none';
   tone: SignTone;
   /** Lead-in line, read together with `main` ("Move by" / "Tomorrow 7 PM"). */
   lead: string | null;
@@ -73,11 +75,12 @@ interface Sign {
 
 const timeOf = (ms: number, now: number) => whenText(ms, now).replace(/^Today /, '');
 
-export function MapScreen({ spotState }: { spotState: SpotState }) {
-  const { spot, save, clear } = spotState;
-  const [home] = useState<LatLng>(getHome);
+export function MapScreen({ carKey, car: saved }: { carKey: string; car: Car }) {
+  const { status, home, spot } = saved;
   const [me, setMe] = useState<LatLng | null>(null);
-  const [placing, setPlacing] = useState(false);
+  const [placingPin, setPlacing] = useState<'car' | 'home' | null>(null);
+  /** The crosshair is out for this pin; for home without being asked, until it has been set once. */
+  const placing = placingPin ?? (home === null ? 'home' : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = useNow(30_000);
@@ -99,10 +102,13 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
   }, []);
 
   useEffect(() => {
-    alertsState()
+    alertsState(carApi(carKey))
       .then(setAlerts)
       .catch(() => setAlerts('off'));
-  }, []);
+  }, [carKey]);
+
+  // The map waits for the car and home, so that it opens in the right place; its code needn't.
+  useEffect(() => void loadCarMap(), []);
 
   const car = spot ? { lat: spot.lat, lng: spot.lng } : null;
   const cleaning = car ? cleaningAt(car, now, spot?.faceId) : null;
@@ -132,7 +138,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
   const park = async (p: LatLng, faceId?: string | null, keepNote = true) => {
     const auto = moveByFor(p, Date.now(), faceId);
     // Moving the pin or switching sides keeps the note; a fresh "I parked here" clears it.
-    await save({ lat: p.lat, lng: p.lng, note: keepNote ? (spot?.note ?? '') : '', moveBy: auto.moveBy, faceId: auto.faceId });
+    await saved.saveSpot({ lat: p.lat, lng: p.lng, note: keepNote ? (spot?.note ?? '') : '', moveBy: auto.moveBy, faceId: auto.faceId });
     const h = hydrantNear(p);
     if (h?.tone === 'late' && (spot?.lat !== p.lat || spot?.lng !== p.lng)) {
       navigator.vibrate?.([200, 100, 200]);
@@ -147,11 +153,11 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
       'alerts',
       async () => {
         if (alerts === 'on') {
-          await turnOffAlerts();
+          await turnOffAlerts(carApi(carKey));
           setAlerts('off');
           toast('Alerts off', 'info');
         } else {
-          await turnOnAlerts();
+          await turnOnAlerts(carApi(carKey));
           setAlerts('on');
           toast("Alerts on. You'll get one an hour before Move by.");
         }
@@ -168,7 +174,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
         try {
           p = await currentPosition();
         } catch {
-          setPlacing(true);
+          setPlacing('car');
           throw new Error('Drag the map so the pin sits where you parked.');
         }
         await park(p, null, false);
@@ -183,19 +189,27 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
       async () => {
         const c = map.current?.center();
         if (!c) throw new Error('The map is still loading.');
-        await park(c);
-        setPlacing(false);
+        if (placing === 'home') {
+          const first = home === null;
+          await saved.saveHome(c);
+          if (first) toast('Home saved. Tap the house on the map to move it.', 'info', 6000);
+        } else {
+          await park(c);
+        }
+        setPlacing(null);
         map.current?.frame();
       },
-      "Couldn't save the spot.",
+      placing === 'home' ? "Couldn't save your home." : "Couldn't save the spot.",
     );
 
   const sign = signFor();
   function signFor(): Sign {
-    if (placing) return { glyph: 'park', tone: 'go', lead: null, main: 'Place your car', sub: 'Drag the map so the pin sits where you parked' };
+    if (status === 'error') return { glyph: 'none', tone: 'off', lead: null, main: "Can't load your car", sub: saved.error };
     if (spot === undefined) return { glyph: 'none', tone: 'off', lead: null, main: '', sub: null };
+    if (placing === 'home') return { glyph: 'home', tone: 'go', lead: null, main: "Where's home?", sub: 'Drag the map so the pin sits on your home' };
+    if (placing) return { glyph: 'park', tone: 'go', lead: null, main: 'Place your car', sub: 'Drag the map so the pin sits where you parked' };
     if (!spot) {
-      const best = longestFree(cleaningNear(home, now));
+      const best = home ? longestFree(cleaningNear(home, now)) : null;
       if (!best?.next) return { glyph: 'park', tone: 'off', lead: null, main: "Where's your car?", sub: 'Save the spot when you park' };
       return {
         glyph: 'park',
@@ -213,7 +227,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
       if (tone === 'late') return { glyph: 'cleaning', tone, lead: 'Move-by time passed', main: whenText(spot.moveBy, now), sub: <strong>Move the car</strong> };
       return { glyph: 'cleaning', tone, lead: 'Move by', main: whenText(spot.moveBy, now), sub: <strong>{untilText(spot.moveBy, now)}</strong> };
     }
-    return { glyph: 'park', tone: 'go', lead: null, main: 'No street cleaning', sub: 'on this block' };
+    return { glyph: 'cleaning', tone: 'off', lead: null, ...noMoveByText(cleaning) };
   }
 
   /** Map area under the sign and the car card (a left column on wide screens). */
@@ -233,24 +247,28 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
   return (
     <div ref={pageRef} className="map-page">
       <Suspense fallback={<div className="car-map skeleton" />}>
-        <CarMap
-          ref={map}
-          home={home}
-          car={car}
-          placing={placing}
-          insets={insets}
-          onMe={setMe}
-          onCarMoved={(p) => void run('drag', () => park(p), "Couldn't save the new spot.")}
-        />
+        {status === 'ready' && (
+          <CarMap
+            ref={map}
+            home={home ?? null}
+            car={car}
+            placing={placing}
+            insets={insets}
+            onMe={setMe}
+            onCarMoved={(p) => void run('drag', () => park(p), "Couldn't save the new spot.")}
+            onHomeTap={() => setPlacing((now) => now ?? 'home')}
+          />
+        )}
+        {status === 'loading' && <div className="car-map skeleton" />}
       </Suspense>
 
       <div ref={topRef} className="map-top">
         <section ref={signRef} className={`sign sign-${sign.tone}`} aria-label="When to move the car">
           <div className="sign-glyph">
-            {sign.glyph === 'cleaning' ? <CleaningGlyph size={44} /> : sign.glyph === 'park' ? <ParkGlyph size={40} color={sign.tone === 'off' ? 'var(--gray)' : undefined} /> : null}
+            {sign.glyph === 'cleaning' ? <CleaningGlyph size={44} /> : sign.glyph === 'park' ? <ParkGlyph size={40} color={sign.tone === 'off' ? 'var(--gray)' : undefined} /> : sign.glyph === 'home' ? <House size={36} aria-hidden="true" /> : null}
           </div>
           <div className="sign-text">
-            {spot === undefined && !placing ? (
+            {status === 'loading' ? (
               <div className="skeleton sign-skeleton" />
             ) : (
               <>
@@ -290,24 +308,38 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
 
       {placing && (
         <div className="crosshair" aria-hidden="true">
-          <CarPin lifted />
-          <div className="crosshair-dot" />
+          {placing === 'home' ? (
+            <HomePin />
+          ) : (
+            <>
+              <CarPin lifted />
+              <div className="crosshair-dot" />
+            </>
+          )}
         </div>
       )}
 
       <section ref={cardRef} className="car-card" aria-label="Your car">
-        {spot === undefined ? (
+        {status === 'error' ? (
+          <button type="button" className="btn btn-primary btn-block btn-big" onClick={saved.retry}>
+            <RotateCw size={20} aria-hidden="true" /> Try again
+          </button>
+        ) : spot === undefined ? (
           <div className="car-skeleton">
             <div className="skeleton" />
             <div className="skeleton" />
           </div>
+        ) : home === null ? (
+          <button type="button" className="btn btn-primary btn-block btn-big" onClick={savePlaced} disabled={!!busy}>
+            <Check size={22} aria-hidden="true" /> {busy === 'place' ? 'Saving…' : 'This is home'}
+          </button>
         ) : placing ? (
           <div className="car-row">
-            <button type="button" className="btn btn-plain" onClick={() => setPlacing(false)} disabled={!!busy}>
+            <button type="button" className="btn btn-plain" onClick={() => setPlacing(null)} disabled={!!busy}>
               Cancel
             </button>
             <button type="button" className="btn btn-primary" onClick={savePlaced} disabled={!!busy}>
-              <Check size={20} aria-hidden="true" /> {busy === 'place' ? 'Saving…' : 'Car is here'}
+              <Check size={20} aria-hidden="true" /> {busy === 'place' ? 'Saving…' : placing === 'home' ? 'This is home' : 'Car is here'}
             </button>
           </div>
         ) : !spot || !car ? (
@@ -315,7 +347,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
             <button type="button" className="btn btn-primary btn-block btn-big" onClick={parkHere} disabled={!!busy}>
               <MapPin size={22} aria-hidden="true" /> {busy === 'gps' ? 'Getting your location…' : 'I parked here'}
             </button>
-            <button type="button" className="btn btn-plain btn-block" onClick={() => setPlacing(true)} disabled={!!busy}>
+            <button type="button" className="btn btn-plain btn-block" onClick={() => setPlacing('car')} disabled={!!busy}>
               <Crosshair size={18} aria-hidden="true" /> Set it on the map instead
             </button>
           </>
@@ -341,7 +373,7 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
                       {cleaning.next?.active ? (
                         <strong className="warn">Street cleaning now, until {timeOf(cleaning.next.end, now)}.</strong>
                       ) : (
-                        <>Cleaning {cleaning.schedule ?? 'not posted'}. </>
+                        <>{cleaning.schedule ? `Cleaning ${cleaning.schedule}` : 'Check the cleaning signs'}. </>
                       )}{' '}
                       {cleaning.label.replace(/ \(.*\)$/, '')}.
                       {cleaning.others.map((f) => (
@@ -366,10 +398,10 @@ export function MapScreen({ spotState }: { spotState: SpotState }) {
               <Footprints size={22} aria-hidden="true" /> Walk to car
             </a>
             <div className="car-row">
-              <button type="button" className="btn btn-plain" onClick={() => setPlacing(true)} disabled={!!busy}>
+              <button type="button" className="btn btn-plain" onClick={() => setPlacing('car')} disabled={!!busy}>
                 <MapPin size={18} aria-hidden="true" /> Move pin
               </button>
-              <button type="button" className="btn btn-plain" onClick={() => void run('clear', clear, "Couldn't clear the spot.")} disabled={!!busy}>
+              <button type="button" className="btn btn-plain" onClick={() => void run('clear', saved.clearSpot, "Couldn't clear the spot.")} disabled={!!busy}>
                 <Check size={18} aria-hidden="true" /> Got my car
               </button>
             </div>

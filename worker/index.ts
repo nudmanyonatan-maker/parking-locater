@@ -1,14 +1,15 @@
-// Worker entry: the Hono API under /api plus the cron handler. Static assets
-// (the React SPA) are served by Cloudflare before the Worker runs; only
-// /api/* reaches this code (assets.run_worker_first in wrangler.jsonc).
+// Worker entry: the Hono API under /api, the cars' own pages under /c, and the
+// cron handler. Other static assets (the React SPA) are served by Cloudflare
+// before the Worker runs (assets.run_worker_first in wrangler.jsonc).
 
 import { Hono } from 'hono';
 import { scheduled } from './cron';
 import type { Env } from './env';
 import { apiHeaders, errorBody, HttpError, type AppEnv } from './http';
+import { pageRoutes } from './pages';
+import { carRoutes } from './routes/car';
 import { healthRoutes } from './routes/health';
 import { pushRoutes } from './routes/push';
-import { spotRoutes } from './routes/spot';
 
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
 
@@ -18,7 +19,8 @@ export function createApp() {
 
   app.route('/api', healthRoutes);
   app.route('/api/push', pushRoutes);
-  app.route('/api/spot', spotRoutes);
+  app.route('/api/car', carRoutes);
+  app.route('/c', pageRoutes);
 
   app.notFound((c) => {
     if (isApiPath(c.req.path)) return c.json(errorBody('not_found', `No API route for ${c.req.method} ${c.req.path}`), 404);

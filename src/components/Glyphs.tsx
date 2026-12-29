@@ -74,6 +74,11 @@ export function CarPin({ lifted = false }: { lifted?: boolean }) {
   return <div className={`car-pin${lifted ? ' is-lifted' : ''}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: carPinHtml() }} />;
 }
 
+/** The home pin as drawn on the map. */
+export function HomePin() {
+  return <div className="home-pin" aria-hidden="true" dangerouslySetInnerHTML={{ __html: HOME_SVG }} />;
+}
+
 /** Inner markup of the car pin: a green street-sign plate with the car, and a pointer to the exact spot. */
 export function carPinHtml(): string {
   return `<span class="car-pin-plate">${CAR_SVG}</span><span class="car-pin-tail"></span>`;

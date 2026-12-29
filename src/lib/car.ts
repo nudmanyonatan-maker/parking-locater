@@ -1,4 +1,4 @@
-// "Where's my car" helpers: home (kept on this device), distances, the
+// "Where's my car" helpers: the area the bundled data covers, distances, the
 // Apple Maps walking link, the move-by time from street cleaning, and fire
 // hydrants next to the car.
 
@@ -14,38 +14,16 @@ import {
   type NextCleaning,
 } from '../../shared/cleaning';
 import { CAR, HYDRANT_CLEARANCE_M } from '../../shared/car';
-import type { CarSpot } from '../../shared/types';
+import type { CarSpot, LatLng } from '../../shared/types';
 import hydrantsJson from '../data/hydrants.json';
 import streetCleaningJson from '../data/street-cleaning.json';
 
+export type { LatLng };
+
 export const streetCleaning = streetCleaningJson as unknown as CleaningData;
 
-export interface LatLng {
-  lat: number;
-  lng: number;
-}
-
-/** 403 Audubon Ave (NYC GeoSearch); the 🏠 button on the map sets it exactly for this phone. */
-export const DEFAULT_HOME: LatLng = { lat: 40.851304, lng: -73.930153 };
-const HOME_KEY = 'home';
-
-export function getHome(): LatLng {
-  try {
-    const h = JSON.parse(window.localStorage.getItem(HOME_KEY) ?? 'null') as Partial<LatLng> | null;
-    if (h && Number.isFinite(h.lat) && Number.isFinite(h.lng)) return { lat: h.lat!, lng: h.lng! };
-  } catch {
-    // Storage blocked or bad JSON: use the default.
-  }
-  return DEFAULT_HOME;
-}
-
-export function setHome(p: LatLng): void {
-  try {
-    window.localStorage.setItem(HOME_KEY, JSON.stringify(p));
-  } catch {
-    // Storage blocked: home stays the default.
-  }
-}
+/** Middle of the area the street data covers: where the map starts with no car and no home. */
+export const AREA_CENTER: LatLng = { lat: streetCleaning.area.lat, lng: streetCleaning.area.lon };
 
 export function haversineMeters(a: LatLng, b: LatLng): number {
   const R = 6_371_000;
@@ -60,7 +38,7 @@ export function formatDistance(m: number): string {
   return ft < 1000 ? `${Math.round(ft)} ft` : `${(m / 1609.34).toFixed(1)} mi`;
 }
 
-/** NYC DEP hydrants within ~1 km of home (scripts/fetch_hydrants.py). */
+/** NYC DEP hydrants in the same area (scripts/fetch_hydrants.py). */
 export const hydrants: LatLng[] = (hydrantsJson.points as number[][]).map(([lat, lng]) => ({ lat: lat!, lng: lng! }));
 
 /** Warn about a hydrant this close to the car pin: half the car + 5 ft, plus phone GPS slack. */
@@ -118,6 +96,12 @@ export function cleaningAt(p: LatLng, nowMs: number, faceId?: string | null): Sp
     schedule: w ? windowText(w) : null,
     next: w ? nextCleaning([w], nowMs) : null,
   };
+}
+
+/** What the sign says when there is no move-by time. Never "no street cleaning": missing or unreadable data can't rule it out. */
+export function noMoveByText(c: SpotCleaning | null): { main: string; sub: string } {
+  const sub = !c ? 'No street-cleaning info for this spot' : c.schedule ? `Cleaning here: ${c.schedule}` : "Can't read this block's cleaning times";
+  return { main: 'Check the signs', sub };
 }
 
 /** When to move the car for this block face: the start of the next cleaning, or null. */

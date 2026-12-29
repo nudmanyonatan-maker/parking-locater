@@ -76,8 +76,9 @@
   }
 }
 
-/* Home: an ink disc with a house. */
+/* Home: an ink disc with a house. Tap it to move it. */
 .home-pin {
+  cursor: pointer;
   display: grid;
   place-items: center;
   width: 34px;
@@ -87,6 +88,14 @@
   background: var(--label);
   color: var(--surface);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* A bigger target than the disc. */
+.home-pin::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
 }
 
 /* At night a white disc glares; use a dark one with a light house and ring. */
