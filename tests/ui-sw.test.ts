@@ -21,8 +21,12 @@ function loadServiceWorker(files: Record<string, string>) {
 
   const fetchFake = async (req: string | Request): Promise<Response> => {
     if (!online) throw new TypeError('Failed to fetch');
-    const body = files[new URL(urlOf(req)).pathname];
-    return body === undefined ? new Response('not found', { status: 404 }) : new Response(body, { status: 200 });
+    const path = new URL(urlOf(req)).pathname;
+    // Like Cloudflare: a file it doesn't have answers 200 with the app page.
+    const body = files[path] ?? files['/'];
+    const type = path in files && path.endsWith('.js') ? 'text/javascript' : path in files && path.endsWith('.css') ? 'text/css' : 'text/html';
+    const res = body === undefined ? new Response('not found', { status: 404 }) : new Response(body, { headers: { 'Content-Type': type } });
+    return Object.defineProperty(res, 'type', { value: 'basic' });
   };
   const cacheFor = (store: Map<string, Response>) => ({
     match: async (req: string | Request) => store.get(urlOf(req))?.clone(),
@@ -88,6 +92,11 @@ function loadServiceWorker(files: Record<string, string>) {
       listeners.get('install')!({ waitUntil: (p: Promise<unknown>) => pending.push(p) });
       await Promise.all(pending);
     },
+    async activate() {
+      const pending: Promise<unknown>[] = [];
+      listeners.get('activate')!({ waitUntil: (p: Promise<unknown>) => pending.push(p) });
+      await Promise.all(pending);
+    },
     /** Dispatches a fetch event; resolves to the SW's response (or undefined when it doesn't respond). */
     async fetch(path: string, mode: RequestMode | 'navigate' = 'cors') {
       let responded: Promise<Response> | undefined;
@@ -109,7 +118,7 @@ describe('service worker offline shell', () => {
     const sw = loadServiceWorker(files);
     await sw.install();
     expect([...sw.stores.get('pnm-shell-v1')!.keys()]).toEqual([`${ORIGIN}/`]);
-    expect([...sw.stores.get('pnm-assets-v1')!.keys()].sort()).toEqual([
+    expect([...sw.stores.get('pnm-assets-v2')!.keys()].sort()).toEqual([
       `${ORIGIN}/assets/index-At2By14n.css`,
       `${ORIGIN}/assets/index-DZvdjp00.js`,
     ]);
@@ -128,7 +137,35 @@ describe('service worker offline shell', () => {
   it('still installs when the shell cannot be fetched', async () => {
     const sw = loadServiceWorker({});
     await expect(sw.install()).resolves.toBeUndefined();
-    expect(sw.stores.get('pnm-assets-v1')).toBeUndefined();
+    expect(sw.stores.get('pnm-assets-v2')).toBeUndefined();
+  });
+
+  describe('while a deploy is still spreading (the new page is there, its script not yet)', () => {
+    const JS = '/assets/index-DZvdjp00.js';
+    const { [JS]: script, ...spreading } = files;
+
+    it('uses the script as soon as it is there, after a first launch without it', async () => {
+      const live: Record<string, string> = { ...spreading };
+      const sw = loadServiceWorker(live);
+      await sw.install();
+      expect(await (await sw.fetch(JS))!.text()).toBe(SHELL);
+      // The rest of the app is saved all the same.
+      expect([...sw.stores.get('pnm-assets-v2')!.keys()]).toEqual([`${ORIGIN}/assets/index-At2By14n.css`]);
+
+      live[JS] = script;
+      expect(await (await sw.fetch(JS))!.text()).toBe(script);
+      sw.setOnline(false);
+      expect(await (await sw.fetch(JS))!.text()).toBe(script);
+    });
+
+    it('clears a bad copy saved by the previous version', async () => {
+      const sw = loadServiceWorker(files);
+      sw.stores.set('pnm-assets-v1', new Map([[`${ORIGIN}${JS}`, new Response(SHELL, { headers: { 'Content-Type': 'text/html' } })]]));
+      await sw.install();
+      await sw.activate();
+      expect(await (await sw.fetch(JS))!.text()).toBe(script);
+      expect([...sw.stores.keys()].sort()).toEqual(['pnm-assets-v2', 'pnm-shell-v1']);
+    });
   });
 
   it('never answers /api/* from the service worker', async () => {

@@ -14,7 +14,8 @@
  */
 
 const SHELL_CACHE = 'pnm-shell-v1';
-const ASSET_CACHE = 'pnm-assets-v1';
+/** v2: v1 may hold the app page saved as a script (see isAsset). Activate deletes it. */
+const ASSET_CACHE = 'pnm-assets-v2';
 const MAX_ASSETS = 40;
 const ICON = '/icons/icon-192.png';
 /** Monochrome (white on transparent) for Android's status bar. */
@@ -32,7 +33,24 @@ async function precacheShell() {
   await (await caches.open(SHELL_CACHE)).put('/', res.clone());
   const html = await res.text();
   const urls = [...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map((m) => m[1]))];
-  if (urls.length) await (await caches.open(ASSET_CACHE)).addAll(urls);
+  if (!urls.length) return;
+  const cache = await caches.open(ASSET_CACHE);
+  await Promise.all(
+    urls.map(async (url) => {
+      const asset = await fetch(url);
+      if (isAsset(asset)) await cache.put(url, asset);
+    }),
+  );
+}
+
+/**
+ * Is this really the asset? A file the server doesn't have answers 200 with
+ * the app page. That happens in the first minute of a deploy, when the new
+ * page can arrive before its script. Saved under the script's URL, it would
+ * leave the app blank until the next deploy.
+ */
+function isAsset(res) {
+  return res.ok && res.type === 'basic' && !(res.headers.get('Content-Type') || '').includes('text/html');
 }
 
 self.addEventListener('activate', (event) => {
@@ -86,7 +104,7 @@ async function cacheFirstAsset(req) {
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok && res.type === 'basic') {
+  if (isAsset(res)) {
     await cache.put(req, res.clone());
     // Old deploys' assets pile up; keep the cache small (oldest entries first).
     const keys = await cache.keys();
