@@ -5,7 +5,7 @@
 // than one car's link (yours, and one you are about to send). So this device
 // remembers which cars it asked alerts for, and is only signed up for those.
 
-import { getPushConfig, type CarApi } from './api';
+import { findPhonesCar, getPushConfig, type CarApi } from './api';
 
 /** on/off; 'home-screen': iPhone Safari tab, add to Home Screen first; 'unsupported': no push here. */
 export type AlertsState = 'on' | 'off' | 'home-screen' | 'unsupported';
@@ -18,23 +18,33 @@ const subscription = async () => (await navigator.serviceWorker.ready).pushManag
 
 const CARS_KEY = 'alerts-for';
 
-/** Keys of the cars this device gets alerts for. */
-function alertCars(): string[] {
+function stored(name: string): string | null {
   try {
-    const cars = JSON.parse(window.localStorage.getItem(CARS_KEY) ?? '[]') as unknown;
-    return Array.isArray(cars) ? cars.filter((c): c is string => typeof c === 'string') : [];
+    return window.localStorage.getItem(name);
   } catch {
-    return []; // Storage blocked or bad JSON.
+    return null; // Storage blocked.
   }
 }
 
-function setAlertCars(cars: string[]): void {
+function store(name: string, value: string): void {
   try {
-    window.localStorage.setItem(CARS_KEY, JSON.stringify(cars));
+    window.localStorage.setItem(name, value);
   } catch {
     // Storage blocked: alerts still arrive, but the bell shows off after a reload.
   }
 }
+
+/** Keys of the cars this device gets alerts for. */
+function alertCars(): string[] {
+  try {
+    const cars = JSON.parse(stored(CARS_KEY) ?? '[]') as unknown;
+    return Array.isArray(cars) ? cars.filter((c): c is string => typeof c === 'string') : [];
+  } catch {
+    return []; // Bad JSON.
+  }
+}
+
+const setAlertCars = (cars: string[]) => store(CARS_KEY, JSON.stringify(cars));
 
 export async function alertsState(car: CarApi): Promise<AlertsState> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -72,4 +82,24 @@ export async function turnOffAlerts(car: CarApi): Promise<void> {
     if (!others.length) await sub.unsubscribe();
   }
   setAlertCars(others);
+}
+
+const MY_CAR_KEY = 'my-car';
+
+/**
+ * The car to open at the app's plain address: the one this phone gets alerts
+ * for. Home Screen apps added before each car had its own link start there.
+ * It is remembered, so it still opens once the bell is off. Null: none.
+ */
+export async function findMyCar(): Promise<string | null> {
+  const known = stored(MY_CAR_KEY);
+  if (known) return known;
+  // Not `ready`, which never settles on a device without a service worker.
+  const reg = await navigator.serviceWorker?.getRegistration();
+  const sub = await reg?.pushManager?.getSubscription();
+  const key = sub ? await findPhonesCar(sub.endpoint) : null;
+  if (!key) return null;
+  setAlertCars([...new Set([...alertCars(), key])]);
+  store(MY_CAR_KEY, key);
+  return key;
 }

@@ -13,7 +13,7 @@ import type { CarSpot } from '../../shared/types';
 import { addAlertSub, deleteSpot, findCar, getCarState, putHome, putSpot, removeAlertSub } from '../car';
 import { HttpError, readJson, type AppEnv } from '../http';
 import { isAllowedPushEndpoint } from '../push';
-import { homeBody, parseOrThrow, pushSubscriptionBody, pushUnsubscribeBody, spotBody } from '../validation';
+import { homeBody, parseOrThrow, pushEndpointBody, pushSubscriptionBody, spotBody } from '../validation';
 
 export const carRoutes = new Hono<AppEnv & { Variables: { carKey: string } }>();
 
@@ -63,7 +63,7 @@ carRoutes.post('/alerts', async (c) => {
 });
 
 carRoutes.delete('/alerts', async (c) => {
-  const { endpoint } = parseOrThrow(pushUnsubscribeBody, await readJson(c));
+  const { endpoint } = parseOrThrow(pushEndpointBody, await readJson(c));
   await removeAlertSub(c.env, c.get('carKey'), endpoint);
   return c.json({ ok: true });
 });

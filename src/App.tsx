@@ -3,6 +3,7 @@ import { carKeyFrom } from '../shared/carLink';
 import { Toaster } from './components/Toaster';
 import { useCar } from './hooks/useCar';
 import { MapScreen } from './pages/MapScreen';
+import { PlainAddress } from './pages/PlainAddress';
 import { PlainPage } from './pages/PlainPage';
 
 export function App() {
@@ -15,7 +16,7 @@ export function App() {
       ) : location.startsWith('/c/') ? (
         <BadLink />
       ) : (
-        <PlainPage title="Open your own link">Each car has a private link. Open the one you were sent, then add it to your Home Screen.</PlainPage>
+        <PlainAddress />
       )}
       <Toaster />
     </>

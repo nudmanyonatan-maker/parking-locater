@@ -41,3 +41,13 @@
   line-height: 1.4;
   color: var(--label-2);
 }
+
+.plain-page.is-quiet {
+  animation: plain-page-in 200ms 400ms both;
+}
+
+@keyframes plain-page-in {
+  from {
+    opacity: 0;
+  }
+}

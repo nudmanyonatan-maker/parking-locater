@@ -117,6 +117,16 @@ async function json<T>(path: string, opts: RequestOptions = {}): Promise<T> {
 
 export const getPushConfig = (signal?: AbortSignal) => json<PushConfigResponse>('/push/config', { signal });
 
+/** The key of the car this phone is signed up for, or null when it isn't signed up for one. */
+export async function findPhonesCar(endpoint: string): Promise<string | null> {
+  try {
+    return (await json<{ key: string }>('/push/car', { method: 'POST', body: { endpoint } })).key;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
 // ---- One car, by the key in its private link -------------------------------
 
 export type SpotInput = Pick<CarSpot, 'lat' | 'lng' | 'note' | 'moveBy'> & { faceId?: string | null };

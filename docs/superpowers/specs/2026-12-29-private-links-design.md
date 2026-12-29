@@ -7,8 +7,8 @@ Two people who each have a car, parking in the same neighbourhood, want to use t
 - **A link per car:** `/c/<key>/`. The key is random (128 bits) and is the only credential: whoever has the link can see and change that car. Each car has its own spot, home and alerts.
 - **First open:** with no home saved, the app asks for it: drag the map under the pin, "This is home". Tap the house on the map to move it later.
 - **Home Screen:** adding the page to the Home Screen opens that link again. A reminder opens the link of the car it is about.
-- **The plain address** shows no car, only "open your own link". A link the server doesn't know says so.
-- **The existing car** moves to a link of its own with its spot, home and signed-up phones. Its owner re-adds the app to the Home Screen once.
+- **The plain address** shows no car, only "open your own link". The exception (added after launch, at the owner's request): a phone already signed up for a car's alerts goes straight to that car, so the old Home Screen icon keeps working. A link the server doesn't know says so.
+- **The existing car** moves to a link of its own with its spot, home and signed-up phones.
 - **No data, no promise:** where there is no usable street-cleaning sign the app says "Check the signs", never "No street cleaning".
 - **No home address in the app:** home is stored with the link. Bundled street data is centred on the neighbourhood, not on anyone's home, and covers more of it.
 

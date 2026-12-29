@@ -21,7 +21,7 @@ This repo started as the "Where's My Car" app (`docs/superpowers/`). A camera-ba
 ## How it works
 
 ### Private links
-A car is an entry in the KV key `cars`, with a random 128-bit key. The page at `/c/<key>/` is the same app as at `/`; it reads the key from its address and sends it to the API in the `X-Car-Key` header (`shared/carLink.ts`). The API answers 404 without a key it knows (`worker/routes/car.ts`), and the plain address shows no car. The manifest is linked with a relative URL, so "Add to Home Screen" makes an app that opens that link again.
+A car is an entry in the KV key `cars`, with a random 128-bit key. The page at `/c/<key>/` is the same app as at `/`; it reads the key from its address and sends it to the API in the `X-Car-Key` header (`shared/carLink.ts`). The API answers 404 without a key it knows (`worker/routes/car.ts`), and the plain address shows no car, except to a phone already signed up for one's alerts: it proves which car with its push endpoint, a secret only that phone has, and is sent there (`src/pages/PlainAddress.tsx`), so Home Screen apps from before the links keep working. The manifest is linked with a relative URL, so "Add to Home Screen" makes an app that opens that link again.
 
 **The link is the credential:** whoever has it can see and change that car. This repo is public, so never put a link in it, in an issue or in a workflow input.
 

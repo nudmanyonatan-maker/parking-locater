@@ -84,6 +84,13 @@ export async function removeAlertSub(env: Env, key: string, endpoint: string): P
   await env.PARKING_KV.put(alertsKey(key), JSON.stringify({ ...alerts, subs: alerts.subs.filter((s) => s.endpoint !== endpoint) }));
 }
 
+/** The car a phone gets alerts for. A push endpoint is a secret URL that only the phone itself (and its push service) knows. */
+export async function findCarByPhone(env: Env, endpoint: string): Promise<CarEntry | null> {
+  const cars = await getCars(env);
+  const alerts = await Promise.all(cars.map((car) => getAlerts(env, car.key)));
+  return cars.find((_, i) => alerts[i]!.subs.some((s) => s.endpoint === endpoint)) ?? null;
+}
+
 /**
  * Should the cron fire the reminder now? From an hour before moveBy until
  * 2 min after, and only once (reminderSent).
